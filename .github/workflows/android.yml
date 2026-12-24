@@ -16,11 +16,16 @@ jobs:
           F=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
           sed -i "s/APP_ID = [0-9]*;/APP_ID = ${{ secrets.API_ID }};/" $F
           sed -i "s/APP_HASH = \"[0-9a-f]*\";/APP_HASH = \"${{ secrets.API_HASH }}\";/" $F
+      - name: Rename to Anigram
+        run: |
+          sed -i 's/^APP_PACKAGE=.*/APP_PACKAGE=com.anigram.messenger/' gradle.properties
+          sed -i 's/"org\.telegram\.messenger/"com.anigram.messenger/g' TMessagesProj_App/google-services.json
+          sed -i -E 's#(<string name="AppName(Beta)?">)[^<]*(</string>)#\1Anigram\3#' TMessagesProj/src/main/res/values*/strings.xml
       - name: Build
         run: |
           chmod +x gradlew
-          ./gradlew assembleAfatDebug --no-daemon
+          ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: anigram-apk
-          path: "**/*.apk"
+          path: "TMessagesProj_App/build/outputs/apk/**/*.apk"
