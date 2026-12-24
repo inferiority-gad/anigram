@@ -79,7 +79,7 @@ public class AnigramCustomizationActivity extends BaseFragment {
 
     private TextView createRow(Context context, String title, String subtitle) {
         TextView row = new TextView(context);
-        row.setText(title + "\\n" + subtitle);
+        row.setText(title + "\n" + subtitle);
         row.setTextSize(16);
         row.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         row.setGravity(Gravity.CENTER_VERTICAL);
