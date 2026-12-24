@@ -26,10 +26,8 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@af1da67850ed9a4cedd57bfd976089dd991e2582
 
-      # Validate the same Android variant that produces the Anigram APK.
-      # A generic "gradle build" also tries unrelated variants and is not
-      # representative of the app's actual packaging workflow.
+      # Build the exact Android variant and retain detailed diagnostics on failure.
       - name: Build Anigram debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon
+          ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --stacktrace --info
