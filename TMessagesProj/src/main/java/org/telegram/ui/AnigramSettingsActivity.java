@@ -160,9 +160,10 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.nav("Релизы", "@AnigramReleases", "link_releases", R.drawable.msg_bot));
         } else if ("ghost".equals(screen)) {
             rows.add(Row.header("ПРИВАТНОСТЬ"));
+            rows.add(Row.check("Не отправлять статус «в сети»", "ghost_no_online", "Отключает автоматические запросы обновления статуса присутствия из клиента."));
             rows.add(Row.check("Не отправлять статус «печатает…»", "ghost_no_typing", "Блокирует исходящие запросы typing/uploading для обычных чатов."));
-            rows.add(Row.check("Не отправлять отметку о прочтении", "ghost_no_read", "Не отправляет запросы подтверждения прочтения; сообщения могут оставаться непрочитанными."));
-            rows.add(Row.info("Скрытие статуса «в сети» и просмотр историй без отметки здесь пока не реализованы — эти параметры не показываются."));
+            rows.add(Row.check("Не отправлять отметку о прочтении", "ghost_no_read", "Блокирует запросы подтверждения прочтения; сообщения могут оставаться непрочитанными."));
+            rows.add(Row.info("Скрытие просмотра историй без отметки пока не реализовано. Фактическое отображение статуса зависит также от настроек приватности Telegram."));
         } else if ("general".equals(screen)) {
             rows.add(Row.header("ОСНОВНЫЕ НАСТРОЙКИ"));
             rows.add(Row.check("Локальный Telegram Premium", "general_local_premium", "Локально включает Premium-интерфейс только в этом клиенте. Серверный статус аккаунта не меняется."));
@@ -180,16 +181,10 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.nav("Открыть историю", "Удалённые сообщения и предыдущие версии · до 200 записей", "spy_history", R.drawable.msg_search));
             rows.add(Row.check("Сохранять историю правок", "spy_edit_history", "Сохранять предыдущий текст изменённых сообщений."));
             rows.add(Row.info("Сохраняются только версии сообщений, которые приложение успело получить."));
+            rows.add(Row.nav("Открыть историю", "Удалённые сообщения и предыдущие версии · до 200 записей", "spy_history", R.drawable.msg_search));
             rows.add(Row.nav("Управление исключениями", "Добавить ID или выбрать чат", "spy_exceptions", R.drawable.msg_settings));
             rows.add(Row.nav("Экспорт базы данных", "Downloads/anigram_spy.db", "spy_export", R.drawable.msg_settings));
-            rows.add(Row.check("Сохранять вложения", "spy_save_attachments", "Сохранять копии вложений в локальном кэше."));
-            rows.add(Row.info("Копии хранятся в кэше приложения и занимают место на устройстве."));
-            rows.add(Row.slider("Лимит кэша вложений", "spy_cache_limit_mb"));
-            rows.add(Row.check("Сохранять дату чтения", "spy_save_read_date", "Сохранять локальную отметку времени чтения."));
-            rows.add(Row.info("Отметка времени сохраняется только если событие было получено клиентом."));
-            rows.add(Row.check("Сохранять последний онлайн", "spy_save_last_online", "Сохранять локально последнее замеченное время онлайн."));
-            rows.add(Row.info("Это локальная история наблюдений, а не точный серверный статус."));
-            rows.add(Row.info("История удалённых сообщений и предыдущих версий доступна непосредственно в чате."));
+            rows.add(Row.info("Сохраняются только события и версии сообщений, которые приложение успело получить. Вложения, история чтения и история онлайн пока не поддерживаются."));
         } else {
             rows.add(Row.header("ВНЕШНИЙ ВИД"));
             rows.add(Row.info("ПРЕДПРОСМОТР: сообщение удалено · 12:45"));

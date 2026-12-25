@@ -70,6 +70,9 @@ Stage 2 acceptance:
 - Online-status hiding and story-view stealth are not implemented and remain unavailable; no fake switches are shown.
 - Runtime/device verification is still required, including ensuring unread-state behavior is acceptable.
 
+- Ghost Mode now exposes three existing request guards: suppress online-presence updates, typing/uploading status, and read acknowledgements. The app cannot guarantee a server-side hidden-online state independently of Telegram privacy settings; story-view stealth is not implemented.
+- Spy Mode UI now exposes only deleted-message and edit-history capture, exceptions, export, and the local history viewer. Unsupported attachment/read-time/last-online toggles were removed.
+
 ## Stage 3 — plugin engine
 
 Status: **not started**.
