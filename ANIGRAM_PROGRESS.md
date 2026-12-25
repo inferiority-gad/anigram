@@ -124,3 +124,10 @@ Requested stages and verified state at audit:
 - Preserved Telegram's existing profile/avatar/media components and native media tabs; no replacement bottom navigation is being added inside ProfileActivity.
 - Added a scalable purple sakura vector backdrop resource for the self-profile hero container as the first implementation step.
 - This does **not** complete the profile: custom image selection, full hero/card/action layout, removal of unwanted counters/Premium presentation, light-theme adaptation, and visual/device verification remain outstanding. Do not call the profile finished until those are implemented and tested.
+
+## Profile implementation — stage 1: rounded cards
+
+- Run #120 completed successfully for SHA `96450ef09f8f30cb995f9ce1a74064068b1825a4`; artifact `Anigram-arm64-debug-apk` was uploaded.
+- Added the first profile-card styling pass for the signed-in user's profile: rounded 14dp theme-aware surfaces on profile information/action rows, with 12dp horizontal margins and 3dp vertical spacing.
+- Card styling is limited to the owner's profile and relevant text/detail/about row types; other users' profiles and native shared-media tabs are not intentionally changed.
+- This is stage 1 only. Buttons and custom background selection remain outstanding. Runtime appearance and interactions still require device verification.

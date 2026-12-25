@@ -13426,39 +13426,36 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     view.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
                     break;
             }
-            if (viewType != VIEW_TYPE_SHARED_MEDIA) {
+            if (myProfile && isAnigramProfileCardType(viewType)) {
+                RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT);
+                params.leftMargin = dp(12);
+                params.rightMargin = dp(12);
+                params.topMargin = dp(3);
+                params.bottomMargin = dp(3);
+                view.setLayoutParams(params);
+                setBackground(view, viewType);
+            } else if (viewType != VIEW_TYPE_SHARED_MEDIA) {
                 view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT));
             }
             return new RecyclerListView.Holder(view);
         }
 
+        private boolean isAnigramProfileCardType(int viewType) {
+            return viewType == VIEW_TYPE_TEXT ||
+                    viewType == VIEW_TYPE_TEXT_DETAIL ||
+                    viewType == VIEW_TYPE_TEXT_DETAIL_MULTILINE ||
+                    viewType == VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 ||
+                    viewType == VIEW_TYPE_ABOUT_LINK;
+        }
+
         public void setBackground(View view, int viewType) {
-//            switch (viewType) {
-//                case VIEW_TYPE_BOT_APP:
-//                case VIEW_TYPE_CHANNEL:
-//                case VIEW_TYPE_STARS_TEXT_CELL:
-//                case VIEW_TYPE_PREMIUM_TEXT_CELL:
-//                case VIEW_TYPE_LOCATION:
-//                case VIEW_TYPE_HOURS:
-//                case VIEW_TYPE_ADDTOGROUP_INFO:
-//                case VIEW_TYPE_HEADER_EMPTY:
-//                case VIEW_TYPE_USER:
-//                case VIEW_TYPE_COLORFUL_TEXT:
-//                case VIEW_TYPE_NOTIFICATIONS_CHECK_SIMPLE:
-//                case VIEW_TYPE_NOTIFICATIONS_CHECK:
-//                case VIEW_TYPE_DIVIDER:
-//                case VIEW_TYPE_TEXT:
-//                case VIEW_TYPE_ABOUT_LINK:
-//                case VIEW_TYPE_HEADER:
-//                case VIEW_TYPE_TEXT_DETAIL_MULTILINE:
-//                case VIEW_TYPE_TEXT_DETAIL_MULTILINE_2:
-//                case VIEW_TYPE_TEXT_DETAIL:
-//                    view.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
-//                    break;
-//                case VIEW_TYPE_VERSION:
-//                    view.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
-//                    break;
-//            }
+            if (!myProfile || !isAnigramProfileCardType(viewType)) {
+                return;
+            }
+            GradientDrawable background = new GradientDrawable();
+            background.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            background.setCornerRadius(dp(14));
+            view.setBackground(background);
         }
 
         @Override
