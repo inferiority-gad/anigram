@@ -14687,6 +14687,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
+        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+            return;
+        }
         boolean createReadTask;
 
         if (threadId != 0) {
