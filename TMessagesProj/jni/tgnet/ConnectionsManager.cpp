@@ -414,6 +414,25 @@ void ConnectionsManager::loadConfig() {
         buffer->reuse();
     }
 
+    // Anigram production builds must never reuse a persisted Telegram test DC.
+    // tgnet.dat stores testBackend together with test DC addresses and auth keys.
+    // Drop that entire DC state before initDatacenters() creates production DCs.
+    if (testBackend) {
+        if (LOGS_ENABLED) DEBUG_W("Anigram: discarding persisted test backend configuration");
+        testBackend = false;
+        datacenters.clear();
+        timeDifference = 0;
+        lastDcUpdateTime = 0;
+        pushSessionId = 0;
+        registeredForInternalPush = false;
+        sessionsToDestroy.clear();
+
+        // Force the existing authorization validation below to log out a test-DC
+        // session. Test DC authorization keys cannot authenticate on production DCs.
+        currentDatacenterId = currentUserId != 0 ? 1 : 0;
+        Handshake::cleanupServerKeys();
+    }
+
     if (currentDatacenterId != 0 && currentUserId) {
         Datacenter *datacenter = getDatacenterWithId(currentDatacenterId);
         if (datacenter == nullptr || !datacenter->hasPermanentAuthKey()) {
