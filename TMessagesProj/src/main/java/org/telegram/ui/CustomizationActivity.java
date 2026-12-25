@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -101,7 +100,7 @@ public class CustomizationActivity extends BaseFragment {
         addSwitch(root, context, "Показывать метку удалённого сообщения", "custom_deleted_marker", true);
         addSwitch(root, context, "Полупрозрачные удалёнки", "custom_deleted_translucent", false);
         addSwitch(root, context, "Кнопка Ghost Mode в списке чатов", "custom_ghost_icon", true);
-        addSwitch(root, context, "Показывать ID и DC в профиле", "custom_profile_id_dc", true)
+        addSwitch(root, context, "Показывать ID и DC в профиле", "custom_profile_id_dc", true);
 
         TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
         info.setText("Цвет и переключатели сохраняются локально в настройках Anigram. Отображение удалённых сообщений зависит от включённого Spy Mode.");
