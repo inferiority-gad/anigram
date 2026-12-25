@@ -8,6 +8,9 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.graphics.Typeface;
+import android.text.TextUtils;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -88,13 +91,34 @@ public class AnigramSettingsActivity extends BaseFragment {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
         });
 
-        FrameLayout root = new FrameLayout(context);
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        if ("main".equals(screen)) {
+            EditText search = new EditText(context);
+            search.setSingleLine(true);
+            search.setTextSize(14);
+            search.setHint("Поиск по настройкам Anigram");
+            search.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            search.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            search.setPadding(AndroidUtilities.dp(16), 0, AndroidUtilities.dp(16), 0);
+            search.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), Theme.getColor(Theme.key_windowBackgroundWhite)));
+            LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(48));
+            searchParams.setMargins(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(4));
+            root.addView(search, searchParams);
+            search.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
+                @Override public void onTextChanged(CharSequence value, int start, int before, int count) {
+                    if (adapter != null) adapter.filter(value == null ? "" : value.toString());
+                }
+                @Override public void afterTextChanged(Editable value) { }
+            });
+        }
         listView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context, RecyclerView.VERTICAL, false));
         adapter = new ListAdapter(context);
         listView.setAdapter(adapter);
-        root.addView(listView, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(listView, new LinearLayout.LayoutParams(-1, 0, 1f));
         listView.setOnItemClickListener((view, position) -> onRowClick(position));
         fragmentView = root;
         return fragmentView;
@@ -140,7 +164,9 @@ public class AnigramSettingsActivity extends BaseFragment {
         } else if ("general".equals(screen)) {
             rows.add(Row.header("ОСНОВНЫЕ НАСТРОЙКИ"));
             rows.add(Row.check("Локальный Telegram Premium", "general_local_premium", "Локально включает Premium-интерфейс только в этом клиенте. Серверный статус аккаунта не меняется."));
+            rows.add(Row.info("Локальный Premium меняет только оформление клиента; серверные функции Telegram не активируются."));
             rows.add(Row.check("Отключить рекламу", "general_disable_ads", "Скрывает рекламные сообщения, загружаемые клиентом."));
+            rows.add(Row.info("Скрываются только рекламные сообщения, которые клиент распознаёт как рекламу."));
             rows.add(Row.info("Локальный Premium не предоставляет серверные преимущества Telegram и не меняет подписку аккаунта."));
         } else if ("admin".equals(screen)) {
             rows.add(Row.header("УПРАВЛЕНИЕ"));
@@ -148,21 +174,30 @@ public class AnigramSettingsActivity extends BaseFragment {
         } else if ("spy".equals(screen)) {
             rows.add(Row.header("ЛОКАЛЬНАЯ ИСТОРИЯ"));
             rows.add(Row.check("Сохранять удалённые сообщения", "spy_deleted_messages", "Сохранять локальную копию до обработки удаления."));
+            rows.add(Row.info("История доступна только локально на этом устройстве."));
             rows.add(Row.check("Сохранять историю правок", "spy_edit_history", "Сохранять предыдущий текст изменённых сообщений."));
+            rows.add(Row.info("Сохраняются только версии сообщений, которые приложение успело получить."));
             rows.add(Row.nav("Управление исключениями", "Добавить ID или выбрать чат", "spy_exceptions", R.drawable.msg_settings));
             rows.add(Row.nav("Экспорт базы данных", "Downloads/anigram_spy.db", "spy_export", R.drawable.msg_settings));
             rows.add(Row.check("Сохранять вложения", "spy_save_attachments", "Сохранять копии вложений в локальном кэше."));
+            rows.add(Row.info("Копии хранятся в кэше приложения и занимают место на устройстве."));
             rows.add(Row.slider("Лимит кэша вложений", "spy_cache_limit_mb"));
             rows.add(Row.check("Сохранять дату чтения", "spy_save_read_date", "Сохранять локальную отметку времени чтения."));
+            rows.add(Row.info("Отметка времени сохраняется только если событие было получено клиентом."));
             rows.add(Row.check("Сохранять последний онлайн", "spy_save_last_online", "Сохранять локально последнее замеченное время онлайн."));
+            rows.add(Row.info("Это локальная история наблюдений, а не точный серверный статус."));
             rows.add(Row.info("История удалённых сообщений и предыдущих версий доступна непосредственно в чате."));
         } else {
             rows.add(Row.header("ВНЕШНИЙ ВИД"));
             rows.add(Row.info("ПРЕДПРОСМОТР: сообщение удалено · 12:45"));
             rows.add(Row.check("Показывать маркер удалённого сообщения", "custom_deleted_marker", "Отображение локального маркера после подключения Spy Mode."));
+            rows.add(Row.info("Маркер отображается, когда для чата доступна локальная история удалений."));
             rows.add(Row.check("Полупрозрачные удалёнки", "custom_deleted_translucent", "Снижает непрозрачность удалённых сообщений."));
+            rows.add(Row.info("Эффект применяется только к сообщениям, помеченным локальной историей."));
             rows.add(Row.check("Статус призрака в списке диалогов", "custom_ghost_icon", "Быстрая кнопка Ghost Mode в шапке чатов."));
+            rows.add(Row.info("Показывает индикатор состояния в интерфейсе, не меняя сетевое поведение."));
             rows.add(Row.check("Показывать ID и DC в профиле", "custom_profile_id_dc", "Настройка отображения ID и дата-центра профиля."));
+            rows.add(Row.info("Показывает технические данные текущего профиля."));
             rows.add(Row.info("Параметры интерфейса сохраняются локально."));
         }
         return rows;
@@ -320,11 +355,29 @@ public class AnigramSettingsActivity extends BaseFragment {
 
     private class ListAdapter extends RecyclerListView.SelectionAdapter {
         final Context context;
+        final ArrayList<Row> allItems;
         final ArrayList<Row> items;
 
         ListAdapter(Context context) {
             this.context = context;
-            items = rows(context);
+            allItems = rows(context);
+            items = new ArrayList<>(allItems);
+        }
+
+        void filter(String query) {
+            items.clear();
+            if (TextUtils.isEmpty(query)) {
+                items.addAll(allItems);
+            } else {
+                String needle = query.toLowerCase(java.util.Locale.ROOT);
+                for (Row row : allItems) {
+                    if (row.type == HERO || row.type == SHADOW) continue;
+                    String title = row.title == null ? "" : row.title.toLowerCase(java.util.Locale.ROOT);
+                    String detail = row.detail == null ? "" : row.detail.toLowerCase(java.util.Locale.ROOT);
+                    if (title.contains(needle) || detail.contains(needle)) items.add(row);
+                }
+            }
+            notifyDataSetChanged();
         }
 
         @Override public int getItemCount() { return items.size(); }
