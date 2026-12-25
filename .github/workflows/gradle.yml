@@ -4,6 +4,10 @@ on:
   push:
     branches: [ "master", "feature/anigram-customization", "feature/anigram-settings-ghostmode" ]
 
+concurrency:
+  group: anigram-android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
