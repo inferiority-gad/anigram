@@ -141,6 +141,11 @@ import me.vkryl.core.BitwiseUtils;
 
 public class MessagesController extends BaseController implements NotificationCenter.NotificationCenterDelegate {
 
+    private boolean isAnigramPrivacyEnabled(String key) {
+        return ApplicationLoader.applicationContext != null
+                && ApplicationLoader.applicationContext.getSharedPreferences("anigram_config", Context.MODE_PRIVATE).getBoolean(key, false);
+    }
+
     public int lastKnownSessionsCount;
     private final ConcurrentHashMap<Long, TLRPC.Chat> chats = new ConcurrentHashMap<>(100, 1.0f, 2);
     private final ConcurrentHashMap<Integer, TLRPC.EncryptedChat> encryptedChats = new ConcurrentHashMap<>(10, 1.0f, 2);
@@ -11420,6 +11425,9 @@ public class MessagesController extends BaseController implements NotificationCe
             return false;
         }
         if (!DialogObject.isEncryptedDialog(dialogId)) {
+            if (isAnigramPrivacyEnabled("ghost_no_typing") && action != 2) {
+                return false;
+            }
             TLRPC.TL_messages_setTyping req = new TLRPC.TL_messages_setTyping();
             if (threadMsgId != 0) {
                 req.top_msg_id = (int) threadMsgId;
@@ -14394,6 +14402,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMessageContentAsRead(MessageObject messageObject) {
+        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+            return;
+        }
         if (messageObject.scheduled) {
             return;
         }
@@ -14557,6 +14568,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
+        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+            return;
+        }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
             TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
             req.msg_id = (int) task.replyId;
