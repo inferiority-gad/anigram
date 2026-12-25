@@ -46,6 +46,10 @@ import org.telegram.ui.IUpdateLayout;
 import org.telegram.ui.LauncherIconController;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 public class ApplicationLoader extends Application {
@@ -278,6 +282,34 @@ public class ApplicationLoader extends Application {
         super();
     }
 
+    private static void installAnigramCrashLogger() {
+        if (!BuildConfig.DEBUG_VERSION) {
+            return;
+        }
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            try {
+                File crashFile = new File(getFilesDirFixed(), "anigram_crash.log");
+                StringWriter trace = new StringWriter();
+                error.printStackTrace(new PrintWriter(trace));
+                String entry = "\n=== Anigram crash " + System.currentTimeMillis() + " ===\n"
+                        + "Thread: " + thread.getName() + "\n" + trace;
+                try (FileOutputStream output = new FileOutputStream(crashFile, true)) {
+                    output.write(entry.getBytes(StandardCharsets.UTF_8));
+                    output.getFD().sync();
+                }
+            } catch (Throwable loggingError) {
+                android.util.Log.e("AnigramCrashLogger", "Unable to save crash log", loggingError);
+            }
+            if (previous != null) {
+                previous.uncaughtException(thread, error);
+            } else {
+                android.os.Process.killProcess(android.os.Process.myPid());
+                System.exit(10);
+            }
+        });
+    }
+
     @Override
     public void onCreate() {
         applicationLoaderInstance = this;
@@ -288,6 +320,8 @@ public class ApplicationLoader extends Application {
         }
 
         super.onCreate();
+
+        installAnigramCrashLogger();
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
