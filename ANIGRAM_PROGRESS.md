@@ -16,10 +16,11 @@ Status: **code committed; CI build passed; device verification pending**.
 
 ## Stage 2 — Anigram UI and cleanup
 
-Status: **implementation pushed in `f8402ac` and follow-up `14c4744`; CI is still running at checkout; device verification pending**.
+Status: **implementation pushed; latest CI pending/running; device verification pending**.
 
 - Main Anigram settings action bar now uses the active theme instead of transparent black.
 - Main category rows now use colored rounded icon tiles, rounded theme-aware card surfaces, margins, and title/subtitle layout.
+- Added search to the main Anigram settings screen and explanatory text rows beneath existing settings toggles.
 - Collapsed stories title overlay now substitutes `Anigram` for the app-name resource on the main dialogs screen.
 - `ProfileActivity` retains its normal image-updater result callback after the custom-background picker was removed.
 - Removed the app-icon picker entry and dialog implementation.
