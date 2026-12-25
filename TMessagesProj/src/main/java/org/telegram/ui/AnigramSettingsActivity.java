@@ -101,7 +101,9 @@ public class AnigramSettingsActivity extends BaseFragment {
     private void onRowClick(int position) {
         Row row = adapter.items.get(position);
         if (row.type == NAV) {
-            presentFragment(new AnigramSettingsActivity(row.target));
+            if ("ghost".equals(row.target)) presentFragment(new GhostModeActivity());
+            else if ("spy".equals(row.target)) presentFragment(new SpyModeActivity());
+            else if ("custom".equals(row.target)) presentFragment(new CustomizationActivity());
         } else if (row.type == CHECK) {
             SharedPreferences prefs = preferences(getParentActivity());
             boolean next = !prefs.getBoolean(row.key, false);
