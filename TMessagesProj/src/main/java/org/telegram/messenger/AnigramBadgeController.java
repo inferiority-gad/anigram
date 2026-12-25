@@ -8,7 +8,6 @@ import android.text.style.ImageSpan;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
-import org.telegram.ui.Components.AnigramBadgeDrawable;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 
@@ -132,7 +131,7 @@ public final class AnigramBadgeController {
             return name;
         }
         try {
-            Drawable icon = new AnigramBadgeDrawable("supporter".equals(code) ? AnigramBadgeDrawable.SUPPORTER : "tester".equals(code) ? AnigramBadgeDrawable.TESTER : "official".equals(code) ? AnigramBadgeDrawable.OFFICIAL : AnigramBadgeDrawable.DEVELOPER, AndroidUtilities.dp(18));
+            Drawable icon = new org.telegram.ui.Components.AnigramBadgeDrawable("supporter".equals(code) ? org.telegram.ui.Components.AnigramBadgeDrawable.SUPPORTER : "tester".equals(code) ? org.telegram.ui.Components.AnigramBadgeDrawable.TESTER : "official".equals(code) ? org.telegram.ui.Components.AnigramBadgeDrawable.OFFICIAL : org.telegram.ui.Components.AnigramBadgeDrawable.DEVELOPER, AndroidUtilities.dp(18));
             if (icon == null) return name;
             icon = icon.mutate();
             int size = AndroidUtilities.dp(16);

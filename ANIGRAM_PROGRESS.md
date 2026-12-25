@@ -2,11 +2,11 @@
 
 Repository: `inferiority-gad/anigram`
 Branch: `feature/anigram-settings-ghostmode`
-Last recorded head: `3ef2fd506b2e9ed562473c2fb1bdac5838a8d62f`
+Last recorded head: `e2acd32f8b1fc104bc433b9cc2afa223f72aa389`
 
 ## Stage 1 — badge pipeline
 
-Status: **badge pipeline fixes committed; CI pending; device verification required**.
+Status: **badge pipeline fixes committed; Supabase Edge Function v17 deployed; Android CI pending manual dispatch; device verification required**.
 
 - Owner Panel checks the server's explicit `ok` response before reporting success.
 - Badge assignment clears the cached role for the resolved target ID returned by the server.
@@ -18,6 +18,7 @@ Status: **badge pipeline fixes committed; CI pending; device verification requir
 - Added the supplied animated `Components.AnigramBadgeDrawable` and routed profile and chat-list badge rendering through it (24dp profile bulletin, 18dp chat-list span).
 - Badge lookup now preserves existing cache on HTTP/auth/network failures instead of permanently caching `none`; a successful empty lookup still caches `none`.
 - Fixed the Supabase `/badges/lookup` peer-ID filter: the previous double-escaped regex rejected ordinary numeric Telegram IDs, so assigned badges were never returned by lookup.
+- Deployed the matching `anigram-api` Edge Function to the Anigram Supabase project as version 17; the live function now contains the corrected numeric-ID regex, `tester` allowlist, resolved target ID response and audit error handling.
 - Badge crash root cause remains **unconfirmed** until an actual device stacktrace is collected.
 
 ## Stage 2 — Anigram UI and cleanup
@@ -66,7 +67,7 @@ Before implementation:
 
 ## Build and reporting rules
 
-- Every completed stage must have a pushed commit and a green GitHub Actions build.
+- Every completed stage must have a pushed commit and a green GitHub Actions build. The Android workflow currently uses `workflow_dispatch` only; repository pushes do not start it automatically.
 - Report CI success separately from on-device verification.
 - Do not mark a feature as working unless its runtime behavior was tested.
 - Update this file in each stage commit.
