@@ -8,6 +8,8 @@ import android.text.style.ImageSpan;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -26,16 +28,37 @@ public final class AnigramBadgeController {
     private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
     private static final ConcurrentHashMap<Long, String> CACHE = new ConcurrentHashMap<>();
     private static final Set<Long> LOADING = ConcurrentHashMap.newKeySet();
+    private static final ConcurrentHashMap<Long, String> BUILTIN = new ConcurrentHashMap<>();
+    private static final String[] OFFICIAL_USERNAMES = {"anigram_official", "AnigramReleases", "anigramchat"};
 
     private AnigramBadgeController() { }
 
+    private static String builtInBadge(long peerId) {
+        if (peerId == AnigramConfig.OWNER_ID) return "developer";
+        String cached = BUILTIN.get(peerId);
+        if (cached != null) return cached;
+        try {
+            MessagesController controller = MessagesController.getInstance(UserConfig.selectedAccount);
+            for (String username : OFFICIAL_USERNAMES) {
+                TLObject peer = controller.getUserOrChat(username);
+                if ((peer instanceof TLRPC.User && ((TLRPC.User) peer).id == peerId) || (peer instanceof TLRPC.Chat && -((TLRPC.Chat) peer).id == peerId)) {
+                    BUILTIN.put(peerId, "official");
+                    return "official";
+                }
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
     public static CharSequence decorate(Context context, long peerId, CharSequence name, Runnable changed) {
         if (peerId == 0 || name == null) return name;
-        String code = peerId == AnigramConfig.OWNER_ID ? "developer" : CACHE.get(peerId);
+        String builtin = builtInBadge(peerId);
+        String code = builtin != null ? builtin : CACHE.get(peerId);
         if (code == null && context != null) {
             code = context.getSharedPreferences("anigram_badges", Context.MODE_PRIVATE).getString(String.valueOf(peerId), null);
             if (code != null) CACHE.put(peerId, code);
         }
+        if (builtin != null && context != null) context.getSharedPreferences("anigram_badges", Context.MODE_PRIVATE).edit().putString(String.valueOf(peerId), builtin).apply();
         if ("none".equals(code)) return name;
         if (code == null) {
             load(context == null ? null : context.getApplicationContext(), peerId, changed);

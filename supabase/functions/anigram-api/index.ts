@@ -247,6 +247,12 @@ Deno.serve(async (req: Request) => {
   const user = auth.user;
   const db = adminDb.schema("private");
 
+  if (req.method === "GET" && route === "/support/config") {
+    const wallet = Deno.env.get("ANIGRAM_TON_WALLET") || "";
+    if (!wallet) return reply(503, { ok: false, error: "TON donations are not configured" });
+    return reply(200, { ok: true, wallet });
+  }
+
   try {
     if (req.method === "GET" && route === "/profile/me") {
       const { data: settings } = await db.from("user_settings").select("*").eq("user_id", user.id).maybeSingle();
@@ -292,6 +298,29 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await db.from("user_statuses").insert({ user_id: user.id, status_text: statusText, expires_at: expiresAt }).select().single();
       if (error) return reply(400, { ok: false, error: "Could not create status" });
       return reply(201, { ok: true, status: data });
+    }
+
+    if (req.method === "GET" && route === "/badges/lookup") {
+      const rawIds = (url.searchParams.get("peer_ids") || "").split(",").filter(Boolean).slice(0, 100);
+      const peerIds = rawIds.filter(id => /^-?\\d+$/.test(id) && id !== "0");
+      if (peerIds.length === 0) return reply(200, { ok: true, badges: [] });
+      const positiveIds = peerIds.filter(id => !id.startsWith("-"));
+      const negativeIds = peerIds.filter(id => id.startsWith("-"));
+      const result: Array<{ peer_id: string; badge_code: string }> = [];
+      if (positiveIds.length) {
+        const { data: targets } = await db.from("app_users").select("id,telegram_id").in("telegram_id", positiveIds);
+        const userIds = (targets ?? []).map((target: any) => target.id);
+        const idMap = new Map((targets ?? []).map((target: any) => [String(target.id), String(target.telegram_id)]));
+        if (userIds.length) {
+          const { data: badges } = await db.from("user_badges").select("user_id,badge_code").in("user_id", userIds);
+          for (const badge of badges ?? []) result.push({ peer_id: idMap.get(String(badge.user_id)) || "", badge_code: String(badge.badge_code) });
+        }
+      }
+      if (negativeIds.length) {
+        const { data: badges } = await db.from("badge_targets").select("telegram_peer_id,badge_code").in("telegram_peer_id", negativeIds);
+        for (const badge of badges ?? []) result.push({ peer_id: String(badge.telegram_peer_id), badge_code: String(badge.badge_code) });
+      }
+      return reply(200, { ok: true, badges: result });
     }
 
     if (req.method === "GET" && route === "/badges") {
@@ -351,14 +380,43 @@ Deno.serve(async (req: Request) => {
       if (req.method === "POST" && route === "/admin/badges/assign") {
         if (role !== "owner") return reply(403, { ok: false, error: "Only the owner can assign badges" });
         const body = await req.json();
-        if (typeof body.telegram_id !== "string" || typeof body.badge_code !== "string") return reply(400, { ok: false, error: "telegram_id and badge_code required as strings" });
-        const { data: target } = await db.from("app_users").select("id").eq("telegram_id", body.telegram_id).maybeSingle();
-        if (!target) return reply(404, { ok: false, error: "User not found" });
-        if (body.action === "revoke") {
-          await db.from("user_badges").delete().eq("user_id", target.id).eq("badge_code", body.badge_code);
+        let targetId = typeof body.telegram_id === "string" ? body.telegram_id.trim() : "";
+        const username = typeof body.username === "string" ? body.username.trim().replace(/^@/, "") : "";
+        if (!targetId && username) {
+          if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(username)) return reply(400, { ok: false, error: "Invalid Telegram username" });
+          const { data: userTarget, error: userLookupError } = await db.from("app_users").select("telegram_id").ilike("username", username).maybeSingle();
+          if (userLookupError) return reply(400, { ok: false, error: "Could not resolve Telegram username" });
+          if (userTarget?.telegram_id) {
+            targetId = String(userTarget.telegram_id);
+          } else {
+            const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+            if (!botToken) return reply(503, { ok: false, error: "Username lookup for public groups requires the Telegram bot token" });
+            const telegramResponse = await fetch("https://api.telegram.org/bot" + botToken + "/getChat?chat_id=@" + encodeURIComponent(username));
+            const telegramResult = await telegramResponse.json();
+            if (!telegramResponse.ok || !telegramResult?.ok || !telegramResult?.result?.id) return reply(404, { ok: false, error: "Username not found. A user must connect to Anigram first; public groups and channels must be resolvable by the bot." });
+            targetId = String(telegramResult.result.id);
+          }
+        }
+        if (!/^-?[0-9]+$/.test(targetId) || targetId === "0" || typeof body.badge_code !== "string") return reply(400, { ok: false, error: "A valid Telegram ID, @username, or negative channel ID and badge_code are required" });
+        const allowedBadges = ["developer", "official", "supporter", "verified", "founder", "early_supporter"];
+        if (!allowedBadges.includes(body.badge_code)) return reply(400, { ok: false, error: "Unsupported badge type" });
+        if (targetId.startsWith("-")) {
+          if (body.action === "revoke") {
+            const { error } = await db.from("badge_targets").delete().eq("telegram_peer_id", targetId).eq("badge_code", body.badge_code);
+            if (error) return reply(400, { ok: false, error: "Badge revoke failed" });
+          } else {
+            const { error } = await db.from("badge_targets").upsert({ telegram_peer_id: targetId, badge_code: body.badge_code, assigned_by_telegram_id: user.telegram_id }, { onConflict: "telegram_peer_id,badge_code" });
+            if (error) return reply(400, { ok: false, error: "Badge assignment failed" });
+          }
         } else {
-          const { error } = await db.from("user_badges").upsert({ user_id: target.id, badge_code: body.badge_code, assigned_by_telegram_id: user.telegram_id }, { onConflict: "user_id,badge_code" });
-          if (error) return reply(400, { ok: false, error: "Badge assignment failed" });
+          const { data: target } = await db.from("app_users").select("id").eq("telegram_id", targetId).maybeSingle();
+          if (!target) return reply(404, { ok: false, error: "User not found; the user must connect to Anigram first" });
+          if (body.action === "revoke") {
+            await db.from("user_badges").delete().eq("user_id", target.id).eq("badge_code", body.badge_code);
+          } else {
+            const { error } = await db.from("user_badges").upsert({ user_id: target.id, badge_code: body.badge_code, assigned_by_telegram_id: user.telegram_id }, { onConflict: "user_id,badge_code" });
+            if (error) return reply(400, { ok: false, error: "Badge assignment failed" });
+          }
         }
         await db.from("admin_audit_log").insert({ actor_telegram_id: user.telegram_id, action: "badge_" + (body.action === "revoke" ? "revoked" : "assigned"), target_telegram_id: body.telegram_id, details: { badge_code: body.badge_code } });
         return reply(200, { ok: true });

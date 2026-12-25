@@ -19540,7 +19540,9 @@ public class ChatActivity extends BaseFragment implements
         }
         setParentActivityTitle(avatarContainer.getTitleTextView().getText());
         updateTitleIcons();
-            if (avatarContainer != null) avatarContainer.setAnigramPeerId(dialog_id);
+        if (avatarContainer != null) {
+            avatarContainer.setAnigramPeerId(dialog_id);
+        }
 }
 
     public void updateTopicTitleIcon() {

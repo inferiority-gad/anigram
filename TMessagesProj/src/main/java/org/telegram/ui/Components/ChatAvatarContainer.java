@@ -136,6 +136,14 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
     }
 
+    public void setAnigramPeerId(long peerId) {
+        if (peerId == 0 || titleTextView == null) return;
+        CharSequence title = titleTextView.getText();
+        if (title == null || title.toString().indexOf('\uFFFC') >= 0) return;
+        CharSequence decorated = AnigramBadgeController.decorate(getContext(), peerId, title, () -> setAnigramPeerId(peerId));
+        if (decorated != title) titleTextView.setText(decorated);
+    }
+
     public void setStoriesForceState(Integer storiesForceState) {
         this.storiesForceState = storiesForceState;
     }

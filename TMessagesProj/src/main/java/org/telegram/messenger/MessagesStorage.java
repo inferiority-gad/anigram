@@ -388,6 +388,7 @@ public class MessagesStorage extends BaseController {
             database.executeFast("CREATE TABLE IF NOT EXISTS anigram_message_edits (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, old_text TEXT NOT NULL, edit_date INTEGER NOT NULL)").stepThis().dispose();
             database.executeFast("CREATE INDEX IF NOT EXISTS anigram_message_edits_lookup ON anigram_message_edits(dialog_id, message_id, edit_date)").stepThis().dispose();
             database.executeFast("CREATE TABLE IF NOT EXISTS anigram_deleted_messages (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message_text TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY(dialog_id, message_id))").stepThis().dispose();
+            database.executeFast("CREATE TABLE IF NOT EXISTS anigram_spy_exceptions (dialog_id INTEGER PRIMARY KEY)").stepThis().dispose();
             databaseCreated = true;
         } catch (Exception e) {
             FileLog.e(e);
@@ -4990,11 +4991,104 @@ public class MessagesStorage extends BaseController {
         });
     }
 
+
+    private boolean isAnigramSpyExcludedInternal(long dialogId) {
+        SQLiteCursor cursor = null;
+        try {
+            cursor = database.queryFinalized("SELECT 1 FROM anigram_spy_exceptions WHERE dialog_id = " + dialogId + " LIMIT 1");
+            return cursor.next();
+        } catch (Exception e) {
+            checkSQLException(e);
+            return false;
+        } finally {
+            if (cursor != null) cursor.dispose();
+        }
+    }
+
+    public interface AnigramSpyExceptionsCallback { void onLoaded(ArrayList<Long> dialogIds); }
+    public interface AnigramSpyExportCallback { void onComplete(java.io.File file, String error); }
+
+    public void getAnigramSpyExceptions(AnigramSpyExceptionsCallback callback) {
+        storageQueue.postRunnable(() -> {
+            ArrayList<Long> ids = new ArrayList<>();
+            SQLiteCursor cursor = null;
+            try {
+                cursor = database.queryFinalized("SELECT dialog_id FROM anigram_spy_exceptions ORDER BY dialog_id");
+                while (cursor.next()) ids.add(cursor.longValue(0));
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally { if (cursor != null) cursor.dispose(); }
+            AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onLoaded(ids); });
+        });
+    }
+
+    public void setAnigramSpyException(long dialogId, boolean excluded, Runnable callback) {
+        if (dialogId == 0) return;
+        storageQueue.postRunnable(() -> {
+            SQLitePreparedStatement statement = null;
+            try {
+                if (excluded) {
+                    statement = database.executeFast("INSERT OR IGNORE INTO anigram_spy_exceptions(dialog_id) VALUES(?)");
+                } else {
+                    statement = database.executeFast("DELETE FROM anigram_spy_exceptions WHERE dialog_id = ?");
+                }
+                statement.bindLong(1, dialogId);
+                statement.step();
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally { if (statement != null) statement.dispose(); }
+            AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.run(); });
+        });
+    }
+
+    public void exportAnigramSpyDatabase(java.io.File destination, AnigramSpyExportCallback callback) {
+        storageQueue.postRunnable(() -> {
+            SQLiteDatabase exportDatabase = null;
+            try {
+                java.io.File parent = destination.getParentFile();
+                if (parent != null && !parent.exists() && !parent.mkdirs()) throw new java.io.IOException("Не удалось создать временную папку");
+                if (destination.exists() && !destination.delete()) throw new java.io.IOException("Не удалось заменить старый экспорт");
+                exportDatabase = new SQLiteDatabase(destination.getAbsolutePath());
+                exportDatabase.executeFast("CREATE TABLE anigram_deleted_messages(dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message_text TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY(dialog_id,message_id))").stepThis().dispose();
+                exportDatabase.executeFast("CREATE TABLE anigram_message_edits(dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, old_text TEXT NOT NULL, edit_date INTEGER NOT NULL)").stepThis().dispose();
+                SQLiteCursor cursor = database.queryFinalized("SELECT dialog_id,message_id,message_text,deleted_at FROM anigram_deleted_messages ORDER BY deleted_at");
+                try {
+                    while (cursor.next()) {
+                        SQLitePreparedStatement statement = exportDatabase.executeFast("INSERT INTO anigram_deleted_messages(dialog_id,message_id,message_text,deleted_at) VALUES(?,?,?,?)");
+                        try {
+                            statement.bindLong(1, cursor.longValue(0)); statement.bindInteger(2, cursor.intValue(1));
+                            statement.bindString(3, cursor.stringValue(2)); statement.bindLong(4, cursor.longValue(3)); statement.step();
+                        } finally { statement.dispose(); }
+                    }
+                } finally { cursor.dispose(); }
+                cursor = database.queryFinalized("SELECT dialog_id,message_id,old_text,edit_date FROM anigram_message_edits ORDER BY edit_date");
+                try {
+                    while (cursor.next()) {
+                        SQLitePreparedStatement statement = exportDatabase.executeFast("INSERT INTO anigram_message_edits(dialog_id,message_id,old_text,edit_date) VALUES(?,?,?,?)");
+                        try {
+                            statement.bindLong(1, cursor.longValue(0)); statement.bindInteger(2, cursor.intValue(1));
+                            statement.bindString(3, cursor.stringValue(2)); statement.bindInteger(4, cursor.intValue(3)); statement.step();
+                        } finally { statement.dispose(); }
+                    }
+                } finally { cursor.dispose(); }
+                exportDatabase.executeFast("PRAGMA user_version = 1").stepThis().dispose();
+                exportDatabase.close(); exportDatabase = null;
+                AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onComplete(destination, null); });
+            } catch (Exception e) {
+                if (exportDatabase != null) try { exportDatabase.close(); } catch (Exception ignored) { }
+                final String message = e.getMessage() == null ? "Ошибка экспорта" : e.getMessage();
+                AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onComplete(null, message); });
+            }
+        });
+    }
+
     public void saveAnigramMessageEdit(long dialogId, int messageId, String oldText, int editDate) {
-        if (oldText == null || oldText.length() == 0) {
+        android.content.Context app = ApplicationLoader.applicationContext;
+        if (app == null || !app.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_edit_history", false) || oldText == null || oldText.length() == 0) {
             return;
         }
         storageQueue.postRunnable(() -> {
+            if (isAnigramSpyExcludedInternal(dialogId)) return;
             SQLitePreparedStatement state = null;
             try {
                 state = database.executeFast("INSERT INTO anigram_message_edits(dialog_id, message_id, old_text, edit_date) VALUES(?, ?, ?, ?)");
@@ -5059,7 +5153,8 @@ public class MessagesStorage extends BaseController {
      * dialogId == 0 means a normal (non-channel) message id that may belong to any dialog.
      */
     public void markAnigramMessagesAsDeleted(long dialogId, ArrayList<Integer> messages) {
-        if (messages == null || messages.isEmpty()) {
+        android.content.Context app = ApplicationLoader.applicationContext;
+        if (app == null || !app.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_deleted_messages", false) || messages == null || messages.isEmpty()) {
             return;
         }
         final String ids = TextUtils.join(",", messages);
@@ -5088,7 +5183,7 @@ public class MessagesStorage extends BaseController {
                             data.reuse();
                         }
                     }
-                    if (outgoing || messageText == null) {
+                    if (outgoing || messageText == null || isAnigramSpyExcludedInternal(did)) {
                         continue;
                     }
                     SQLitePreparedStatement state = null;
@@ -5116,7 +5211,10 @@ public class MessagesStorage extends BaseController {
     }
 
     public void saveAnigramMessageEditFromDatabase(long dialogId, int messageId, String newText, int editDate) {
+        android.content.Context app = ApplicationLoader.applicationContext;
+        if (app == null || !app.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_edit_history", false)) return;
         storageQueue.postRunnable(() -> {
+            if (isAnigramSpyExcludedInternal(dialogId)) return;
             SQLiteCursor cursor = null;
             SQLitePreparedStatement state = null;
             try {
@@ -14841,7 +14939,7 @@ public class MessagesStorage extends BaseController {
                         if (data != null) {
                             TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                             message.readAttachPath(data, currentUser);
-if (ApplicationLoader.applicationContext != null && ApplicationLoader.applicationContext.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_deleted_messages", false)) {
+if (ApplicationLoader.applicationContext != null && ApplicationLoader.applicationContext.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_deleted_messages", false) && !isAnigramSpyExcludedInternal(did)) {
                                 SQLitePreparedStatement spyState = null;
                                 try {
                                     spyState = database.executeFast("INSERT OR REPLACE INTO anigram_deleted_messages(dialog_id, message_id, message_text, deleted_at) VALUES(?, ?, ?, ?)");

@@ -53,7 +53,7 @@ public class AnigramAdminActivity extends BaseFragment {
         Button refresh=new Button(context); refresh.setText("Обновить"); root.addView(refresh,lp()); refresh.setOnClickListener(v->load());
         heading("TON-ПЛАТЕЖИ"); payments=new LinearLayout(context); payments.setOrientation(LinearLayout.VERTICAL); root.addView(payments,lp());
         heading("УПРАВЛЕНИЕ ЗНАЧКАМИ");
-        userId=new EditText(context); userId.setSingleLine(true); userId.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED); userId.setHint("ID пользователя или канала (например, -100...)"); root.addView(userId,lp());
+        userId=new EditText(context); userId.setSingleLine(true); userId.setInputType(InputType.TYPE_CLASS_TEXT); userId.setHint("Telegram ID, -100… или @username"); root.addView(userId,lp());
         badge=new Spinner(context); badge.setAdapter(new ArrayAdapter<>(context,android.R.layout.simple_spinner_dropdown_item,new String[]{"developer","official","supporter","verified","founder","early_supporter"})); root.addView(badge,lp());
         LinearLayout row=new LinearLayout(context);
         Button grant=new Button(context); grant.setText("Выдать");
@@ -107,8 +107,13 @@ public class AnigramAdminActivity extends BaseFragment {
 
     private void review(String id,String status){JSONObject body=new JSONObject();try{body.put("payment_id",id);body.put("status",status);}catch(Exception e){return;}post("/admin/payment/review",body);}
     private void badgeAction(boolean revoke){
-        String id=userId.getText().toString().trim(); if(id.isEmpty()){userId.setError("Введи Telegram User ID");return;}
-        JSONObject body=new JSONObject();try{body.put("telegram_id",id);body.put("badge_code",String.valueOf(badge.getSelectedItem()));body.put("action",revoke?"revoke":"assign");}catch(Exception e){return;}
+        String id=userId.getText().toString().trim(); if(id.isEmpty()){userId.setError("Введи ID или @username");return;}
+        JSONObject body=new JSONObject();try{
+            if (id.startsWith("@") || id.matches("[A-Za-z][A-Za-z0-9_]{4,31}")) body.put("username", id.replaceFirst("^@", ""));
+            else if (id.matches("-?[0-9]+") && !"0".equals(id)) body.put("telegram_id", id);
+            else { userId.setError("Введи корректный ID или @username"); return; }
+            body.put("badge_code",String.valueOf(badge.getSelectedItem()));body.put("action",revoke?"revoke":"assign");
+        }catch(Exception e){return;}
         post("/admin/badges/assign",body);
     }
     private void post(String path,JSONObject body){

@@ -2,6 +2,11 @@ package org.telegram.ui;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
@@ -10,6 +15,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.EditText;
+import android.widget.Toast;
 import android.widget.SeekBar;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -17,6 +24,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnigramConfig;
+import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.MessagesStorage;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -30,6 +42,11 @@ import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Components.RecyclerListView;
 
 import java.util.ArrayList;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 public class AnigramSettingsActivity extends BaseFragment {
     public static final String PREFS = "anigram_config";
@@ -110,6 +127,11 @@ public class AnigramSettingsActivity extends BaseFragment {
                 rows.add(Row.header("УПРАВЛЕНИЕ"));
                 rows.add(Row.nav("Owner Panel", "Только владелец", "admin", R.drawable.msg_admins));
             }
+            rows.add(Row.shadow());
+            rows.add(Row.header("ССЫЛКИ"));
+            rows.add(Row.nav("Канал", "@anigram_official", "link_channel", R.drawable.msg_bot));
+            rows.add(Row.nav("Чат", "@anigramchat", "link_chat", R.drawable.msg_bot));
+            rows.add(Row.nav("Релизы (APK)", "@AnigramReleases", "link_releases", R.drawable.msg_bot));
         } else if ("ghost".equals(screen)) {
             rows.add(Row.header("РЕЖИМ ПРИЗРАКА"));
             rows.add(Row.check("Режим призрака 5/5", "ghost_mode_enabled", "Нажми, чтобы раскрыть или скрыть параметры."));
@@ -136,7 +158,8 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.header("ЛОКАЛЬНАЯ ИСТОРИЯ"));
             rows.add(Row.check("Сохранять удалённые сообщения", "spy_deleted_messages", "Сохранять локальную копию до обработки удаления."));
             rows.add(Row.check("Сохранять историю правок", "spy_edit_history", "Сохранять предыдущий текст изменённых сообщений."));
-            rows.add(Row.check("Управление исключениями", "spy_exceptions_enabled", "Включить список исключений для локального сохранения."));
+            rows.add(Row.nav("Управление исключениями", "Добавить ID или выбрать чат", "spy_exceptions", R.drawable.msg_settings));
+            rows.add(Row.nav("Экспорт базы данных", "Downloads/anigram_spy.db", "spy_export", R.drawable.msg_settings));
             rows.add(Row.check("Сохранять вложения", "spy_save_attachments", "Сохранять копии вложений в локальном кэше."));
             rows.add(Row.slider("Лимит кэша вложений", "spy_cache_limit_mb"));
             rows.add(Row.check("Сохранять дату чтения", "spy_save_read_date", "Сохранять локальную отметку времени чтения."));
@@ -161,7 +184,11 @@ public class AnigramSettingsActivity extends BaseFragment {
             else if ("server".equals(row.target)) presentFragment(new AnigramCustomizationActivity());
             else if ("admin".equals(row.target) && isOwner()) presentFragment(new AnigramAdminActivity());
             else if ("support".equals(row.target)) presentFragment(new AnigramSupportActivity());
-            else if ("support".equals(row.target)) presentFragment(new AnigramSupportActivity());
+            else if ("link_channel".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("anigram_official", this, 0);
+            else if ("link_chat".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("anigramchat", this, 0);
+            else if ("link_releases".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("AnigramReleases", this, 0);
+            else if ("spy_exceptions".equals(row.target)) showSpyExceptions();
+            else if ("spy_export".equals(row.target)) exportSpyDatabase();
         } else if (row.type == CHECK) {
             SharedPreferences prefs = preferences(getParentActivity());
             boolean next = !prefs.getBoolean(row.key, false);
@@ -174,6 +201,113 @@ public class AnigramSettingsActivity extends BaseFragment {
                 adapter.notifyItemChanged(position);
             }
         }
+    }
+
+
+    private void showSpyExceptions() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        MessagesStorage.getInstance(currentAccount).getAnigramSpyExceptions(ids -> {
+            String[] labels = new String[ids.size()];
+            for (int i = 0; i < ids.size(); i++) labels[i] = DialogObject.getName(ids.get(i)) + "  (" + ids.get(i) + ")";
+            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context).setTitle("Исключения Spy Mode");
+            if (labels.length == 0) builder.setMessage("Список исключений пуст.");
+            else builder.setItems(labels, (dialog, which) -> new android.app.AlertDialog.Builder(context).setMessage("Убрать этот чат из исключений?").setPositiveButton("Убрать", (d, w) -> setSpyException(ids.get(which), false)).setNegativeButton("Отмена", null).show());
+            builder.setPositiveButton("Добавить ID", (dialog, which) -> showAddSpyExceptionById());
+            builder.setNegativeButton("Выбрать чат", (dialog, which) -> showSpyChatPicker());
+            builder.setNeutralButton("Закрыть", null);
+            builder.show();
+        });
+    }
+
+    private void showAddSpyExceptionById() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        EditText input = new EditText(context);
+        input.setSingleLine(true);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+        input.setHint("ID пользователя или отрицательный ID группы");
+        new android.app.AlertDialog.Builder(context).setTitle("Добавить исключение").setView(input).setPositiveButton("Добавить", (dialog, which) -> {
+            try {
+                long id = Long.parseLong(input.getText().toString().trim());
+                if (id == 0) throw new NumberFormatException();
+                setSpyException(id, true);
+            } catch (Exception e) {
+                Toast.makeText(context, "Нужен корректный ненулевой Telegram ID", Toast.LENGTH_LONG).show();
+            }
+        }).setNegativeButton("Отмена", null).show();
+    }
+
+    private void showSpyChatPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        ArrayList<TLRPC.Dialog> dialogs = MessagesController.getInstance(currentAccount).getAllDialogs();
+        ArrayList<TLRPC.Dialog> available = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+        for (TLRPC.Dialog dialog : dialogs) {
+            if (dialog == null || dialog.id == 0) continue;
+            available.add(dialog);
+            labels.add(DialogObject.getName(dialog.id) + "  (" + dialog.id + ")");
+        }
+        if (available.isEmpty()) {
+            Toast.makeText(context, "Список чатов пока пуст", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new android.app.AlertDialog.Builder(context).setTitle("Выбрать чат").setItems(labels.toArray(new String[0]), (dialog, which) -> setSpyException(available.get(which).id, true)).setNegativeButton("Отмена", null).show();
+    }
+
+    private void setSpyException(long dialogId, boolean excluded) {
+        Context context = getParentActivity();
+        MessagesStorage.getInstance(currentAccount).setAnigramSpyException(dialogId, excluded, () -> {
+            if (context != null) Toast.makeText(context, excluded ? "Чат добавлен в исключения" : "Чат удалён из исключений", Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void exportSpyDatabase() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        File temp = new File(context.getCacheDir(), "anigram_spy.db");
+        MessagesStorage.getInstance(currentAccount).exportAnigramSpyDatabase(temp, (file, error) -> {
+            if (error != null || file == null) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Не удалось экспортировать базу: " + (error == null ? "ошибка" : error)).show();
+                return;
+            }
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, "anigram_spy.db");
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, "application/vnd.sqlite3");
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    Uri uri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) throw new IllegalStateException("Downloads provider не создал файл");
+                    try (InputStream in = new FileInputStream(file); OutputStream out = context.getContentResolver().openOutputStream(uri, "w")) {
+                        if (out == null) throw new IllegalStateException("Не удалось открыть файл Downloads");
+                        byte[] buffer = new byte[8192];
+                        int read;
+                        while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                        out.flush();
+                    }
+                    ContentValues ready = new ContentValues();
+                    ready.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    context.getContentResolver().update(uri, ready, null, null);
+                } else {
+                    File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if (!downloads.exists() && !downloads.mkdirs()) throw new IllegalStateException("Не удалось создать Downloads");
+                    File destination = new File(downloads, "anigram_spy.db");
+                    try (InputStream in = new FileInputStream(file); OutputStream out = new FileOutputStream(destination)) {
+                        byte[] buffer = new byte[8192];
+                        int read;
+                        while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                    }
+                }
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Экспорт сохранён: Downloads/anigram_spy.db").show();
+            } catch (Exception e) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Ошибка экспорта: " + e.getMessage()).show();
+            } finally {
+                file.delete();
+            }
+        });
     }
 
     private static class Row {
@@ -274,7 +408,7 @@ public class AnigramSettingsActivity extends BaseFragment {
                 ((TextInfoPrivacyCell) view).setText(row.title);
             } else if (view instanceof TextCell) {
                 TextCell cell = (TextCell) view;
-                if ("server".equals(row.target)) {
+                if ("server".equals(row.target) || (row.target != null && (row.target.startsWith("link_") || row.target.startsWith("spy_")))) {
                     cell.setTextAndValueAndIcon(row.title, row.detail, row.icon, position != items.size() - 1);
                 } else {
                     cell.setTextAndIcon(row.title, row.icon, position != items.size() - 1);
