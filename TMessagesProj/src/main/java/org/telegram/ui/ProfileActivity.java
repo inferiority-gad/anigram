@@ -5364,6 +5364,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarImage.setPivotX(0);
         avatarImage.setPivotY(0);
         avatarContainer.addView(avatarImage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        if (myProfile) {
+            View anigramAvatarRing = new View(context);
+            GradientDrawable ringDrawable = new GradientDrawable();
+            ringDrawable.setShape(GradientDrawable.OVAL);
+            ringDrawable.setColor(Color.TRANSPARENT);
+            ringDrawable.setStroke(dp(3), 0xFF9B6DFF);
+            anigramAvatarRing.setBackground(ringDrawable);
+            anigramAvatarRing.setClickable(false);
+            anigramAvatarRing.setFocusable(false);
+            anigramAvatarRing.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            avatarContainer.addView(anigramAvatarRing, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
         avatarImage.setOnClickListener(v -> {
             if (avatarBig != null) {
                 return;
