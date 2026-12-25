@@ -113,22 +113,22 @@ public class AnigramSettingsActivity extends BaseFragment {
         ArrayList<Row> rows = new ArrayList<>();
         if ("main".equals(screen)) {
             rows.add(Row.hero());
-            rows.add(Row.header("ФУНКЦИИ"));
+            rows.add(Row.header("Функции"));
             rows.add(Row.nav("Режим Призрака", "Ghost Mode · приватность", "ghost", R.drawable.ghost));
             rows.add(Row.nav("Шпион", "Spy Mode · локальная история", "spy", R.drawable.msg_edit));
             rows.add(Row.nav("Кастомизация", "Внешний вид Anigram", "custom", R.drawable.msg_palette));
             rows.add(Row.nav("Основные настройки мода", "Реклама, Premium и звонки", "general", R.drawable.msg_settings));
             rows.add(Row.nav("Поддержка и Другое", "Поддержать Anigram и настройки", "support", R.drawable.msg_settings));
             rows.add(Row.shadow());
-            rows.add(Row.header("СЕРВИС"));
-            rows.add(Row.nav("Подключить сервер Anigram", hasServerSession(context) ? "Подключён" : "Не подключён", "server", R.drawable.msg_bot));
+            rows.add(Row.header("Сервис"));
+            rows.add(Row.nav("Сервер Anigram", hasServerSession(context) ? "Подключён" : "Подключить", "server", R.drawable.msg_bot));
             if (isOwner()) {
                 rows.add(Row.shadow());
-                rows.add(Row.header("УПРАВЛЕНИЕ"));
+                rows.add(Row.header("Управление"));
                 rows.add(Row.nav("Owner Panel", "Только владелец", "admin", R.drawable.msg_admins));
             }
             rows.add(Row.shadow());
-            rows.add(Row.header("ССЫЛКИ"));
+            rows.add(Row.header("Ссылки"));
             rows.add(Row.nav("Канал", "@anigram_official", "link_channel", R.drawable.msg_bot));
             rows.add(Row.nav("Чат", "@anigramchat", "link_chat", R.drawable.msg_bot));
             rows.add(Row.nav("Релизы (APK)", "@AnigramReleases", "link_releases", R.drawable.msg_bot));
@@ -137,9 +137,10 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.check("Режим призрака 5/5", "ghost_mode_enabled", "Нажми, чтобы раскрыть или скрыть параметры."));
             if (enabled(context, "ghost_mode_enabled")) {
                 rows.add(Row.check("Не читать сообщения", "ghost_no_read", "Блокирует отправку запросов отметки прочтения."));
-                rows.add(Row.check("Не читать истории", "ghost_no_stories", "Не отправляет подтверждение просмотра историй."));
+                rows.add(Row.check("Не читать сторис", "ghost_no_stories", "Не отправляет подтверждение просмотра историй."));
                 rows.add(Row.check("Не отправлять онлайн", "ghost_no_online", "Ограничивает отправку статуса online."));
-                rows.add(Row.check("Не отправлять печатает", "ghost_no_typing", "Не отправляет действия набора текста."));
+                rows.add(Row.check("Не отправлять статус «печатает»", "ghost_no_typing", "Не отправляет действия набора текста."));
+                rows.add(Row.check("Не показывать просмотр", "ghost_no_views", "Скрывает доступные клиенту отметки просмотра."));
                 rows.add(Row.check("Читать при действиях", "ghost_read_on_action", "Разрешать отметку прочтения при отправке собственного сообщения."));
                 rows.add(Row.check("Использовать отложку", "ghost_use_delay", "Локальная настройка отложенной отправки."));
                 rows.add(Row.check("Отправлять без звука", "ghost_send_silent", "Предлагать отправку сообщений без звукового уведомления."));
@@ -368,26 +369,26 @@ public class AnigramSettingsActivity extends BaseFragment {
 
                 FrameLayout logoHolder = new FrameLayout(context);
                 logoHolder.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(20), Theme.getColor(Theme.key_windowBackgroundWhite)));
-                LinearLayout.LayoutParams holderParams = new LinearLayout.LayoutParams(AndroidUtilities.dp(80), AndroidUtilities.dp(80));
+                LinearLayout.LayoutParams holderParams = new LinearLayout.LayoutParams(AndroidUtilities.dp(72), AndroidUtilities.dp(72));
                 holderParams.bottomMargin = AndroidUtilities.dp(9);
                 hero.addView(logoHolder, holderParams);
 
                 ImageView logo = new ImageView(context);
                 logo.setImageResource(R.drawable.anigram_logo);
                 logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                logoHolder.addView(logo, new FrameLayout.LayoutParams(AndroidUtilities.dp(64), AndroidUtilities.dp(64), Gravity.CENTER));
+                logoHolder.addView(logo, new FrameLayout.LayoutParams(AndroidUtilities.dp(60), AndroidUtilities.dp(60), Gravity.CENTER));
 
                 TextView name = new TextView(context);
                 name.setText("Anigram");
-                name.setTextSize(23);
-                name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+                name.setTextSize(22);
+                name.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
                 name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
                 name.setGravity(Gravity.CENTER);
                 hero.addView(name, new LinearLayout.LayoutParams(-1, -2));
 
                 TextView version = new TextView(context);
                 version.setText("Anigram for Android • v1.0");
-                version.setTextSize(12);
+                version.setTextSize(13);
                 version.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
                 version.setGravity(Gravity.CENTER);
                 LinearLayout.LayoutParams versionParams = new LinearLayout.LayoutParams(-1, -2);

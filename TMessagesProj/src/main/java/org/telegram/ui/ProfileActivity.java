@@ -10760,7 +10760,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     userInfoRow = rowCount++;
                 }
                 if (user != null && username != null) { usernameRow = rowCount++; }
-                if (AnigramConfig.isEnabled("custom_profile_id_dc")) anigramIdDcRow = rowCount++;
+                if (AnigramConfig.getBoolean("custom_profile_id_dc", true)) anigramIdDcRow = rowCount++;
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
                         birthdayRow = rowCount++;

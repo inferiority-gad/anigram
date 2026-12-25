@@ -65,7 +65,7 @@ public class CustomizationActivity extends BaseFragment {
         message.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         ((LinearLayout) previewCard).addView(message, match());
         markerPreview = new TextView(context);
-        markerPreview.setText("сообщение удалено · 12:45");
+        markerPreview.setText("сообщение удалено · 12:45:36");
         markerPreview.setTextSize(12);
         ((LinearLayout) previewCard).addView(markerPreview, match());
         LinearLayout.LayoutParams previewParams = match();
@@ -101,7 +101,7 @@ public class CustomizationActivity extends BaseFragment {
         addSwitch(root, context, "Показывать метку удалённого сообщения", "custom_deleted_marker", true);
         addSwitch(root, context, "Полупрозрачные удалёнки", "custom_deleted_translucent", false);
         addSwitch(root, context, "Кнопка Ghost Mode в списке чатов", "custom_ghost_icon", true);
-        addSwitch(root, context, "Показывать ID и DC в профиле", "custom_profile_id_dc", false);
+        addSwitch(root, context, "Показывать ID и DC в профиле", "custom_profile_id_dc", true)
 
         TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
         info.setText("Цвет и переключатели сохраняются локально в настройках Anigram. Отображение удалённых сообщений зависит от включённого Spy Mode.");
@@ -131,7 +131,7 @@ public class CustomizationActivity extends BaseFragment {
         String markerText = "сообщение удалено";
         SpannableStringBuilder label = new SpannableStringBuilder(markerText);
         label.setSpan(new android.text.style.ForegroundColorSpan(color), 0, markerText.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        label.append(" · 12:45");
+        label.append(" · 12:45:36");
         markerPreview.setText(label);
         markerPreview.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         boolean marker = AnigramConfig.getBoolean("custom_deleted_marker", true);

@@ -54,8 +54,8 @@ public class AnigramSupportActivity extends BaseFragment {
 
         LinearLayout root=new LinearLayout(context); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         HeaderCell h=new HeaderCell(context); h.setText("ПОДДЕРЖКА ANIGRAM"); root.addView(h,match());
-        TextCell ton=new TextCell(context); ton.setTextAndIcon("Tonkeeper",R.drawable.settings_wallet,true); root.addView(ton,match()); ton.setOnClickListener(v->showPaymentDialog(context));
-        TextInfoPrivacyCell info=new TextInfoPrivacyCell(context); info.setText("TON-кошелёк: "+WALLET_ADDRESS+"\nПосле оплаты отправь хэш транзакции на проверку."); root.addView(info,match());
+        TextCell ton=new TextCell(context); ton.setTextAndIcon("Tonkeeper",R.drawable.anigram_ton_icon,true); root.addView(ton,match()); ton.setOnClickListener(v->showPaymentDialog(context));
+        TextInfoPrivacyCell info=new TextInfoPrivacyCell(context); info.setText("Поддержите разработку Anigram и получите уникальный значок supporter в профиль!\nTON-кошелёк: "+WALLET_ADDRESS+"\nПосле оплаты отправь хэш транзакции на проверку."); root.addView(info,match());
         statusView=new TextView(context); statusView.setText("Значок supporter выдаётся после подтверждения платежа."); statusView.setTextSize(13); statusView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText)); statusView.setPadding(AndroidUtilities.dp(16),AndroidUtilities.dp(8),AndroidUtilities.dp(16),AndroidUtilities.dp(8)); root.addView(statusView,match());
         HeaderCell sh=new HeaderCell(context); sh.setText("НАСТРОЙКИ"); root.addView(sh,match());
         TextCell export=new TextCell(context); export.setTextAndIcon("Экспортировать настройки",R.drawable.msg_share,true); root.addView(export,match()); export.setOnClickListener(v->exportSettings(context));
@@ -64,7 +64,35 @@ public class AnigramSupportActivity extends BaseFragment {
         return fragmentView;
     }
 
-    private void showPaymentDialog(Context context) { LinearLayout form=new LinearLayout(context); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(AndroidUtilities.dp(20),AndroidUtilities.dp(8),AndroidUtilities.dp(20),0); amountInput=new EditText(context); amountInput.setSingleLine(true); amountInput.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL); amountInput.setHint("Сумма в TON"); form.addView(amountInput,match()); transactionInput=new EditText(context); transactionInput.setSingleLine(true); transactionInput.setHint("Хэш транзакции"); form.addView(transactionInput,match()); new android.app.AlertDialog.Builder(context).setTitle("Поддержать Anigram").setView(form).setPositiveButton("Открыть Tonkeeper",(d,w)->openTonkeeper(context)).setNeutralButton("Отправить хэш",(d,w)->submitPayment(context)).setNegativeButton("Закрыть",null).show(); }
+    private void showPaymentDialog(Context context) {
+        String[] choices = {"1 TON", "3 TON", "5 TON", "Своя сумма"};
+        new android.app.AlertDialog.Builder(context).setTitle("Поддержать Anigram")
+                .setItems(choices, (dialog, which) -> {
+                    String preset = which == 0 ? "1" : which == 1 ? "3" : which == 2 ? "5" : "";
+                    showPaymentForm(context, preset);
+                }).setNegativeButton("Закрыть", null).show();
+    }
+
+    private void showPaymentForm(Context context, String preset) {
+        LinearLayout form = new LinearLayout(context);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(8), AndroidUtilities.dp(20), 0);
+        amountInput = new EditText(context);
+        amountInput.setSingleLine(true);
+        amountInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        amountInput.setHint("Сумма в TON");
+        amountInput.setText(preset);
+        form.addView(amountInput, match());
+        transactionInput = new EditText(context);
+        transactionInput.setSingleLine(true);
+        transactionInput.setHint("Хэш транзакции");
+        form.addView(transactionInput, match());
+        new android.app.AlertDialog.Builder(context).setTitle("Платёж TON").setView(form)
+                .setPositiveButton("Открыть в Tonkeeper", (d, w) -> openTonkeeper(context))
+                .setNeutralButton("Отправить хэш", (d, w) -> submitPayment(context))
+                .setNegativeButton("Отмена", null).show();
+    }
+
     private void openTonkeeper(Context context) {
         if (WALLET_ADDRESS.isEmpty()) {
             Toast.makeText(context, "Реквизиты поддержки пока не настроены.", Toast.LENGTH_LONG).show();
