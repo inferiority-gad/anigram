@@ -12984,6 +12984,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (imageUpdater != null) {
+            imageUpdater.onActivityResult(requestCode, resultCode, data);
+        }
+    }
+
+    @Override
     public void saveSelfArgs(Bundle args) {
         if (imageUpdater != null && imageUpdater.currentPicturePath != null) {
             args.putString("path", imageUpdater.currentPicturePath);
