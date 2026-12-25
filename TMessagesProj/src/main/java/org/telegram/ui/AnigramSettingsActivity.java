@@ -71,6 +71,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             case "custom": return "Кастомизация";
             case "general": return "Основные настройки мода";
             case "admin": return "Owner Panel";
+            case "general": return "Основные настройки мода";
             default: return "Anigram";
         }
     }
@@ -95,6 +96,14 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.check("Не отправлять печатает", "ghost_no_typing", "Не отправляет действия набора текста."));
             rows.add(Row.check("Читать при действиях", "ghost_read_on_action", "Разрешать отметку прочтения при отправке собственного сообщения."));
             rows.add(Row.info("Это локальные переключатели. Работа каждого пункта зависит от сетевого обработчика приложения и ограничений Telegram."));
+        } else if ("general".equals(screen)) {
+            rows.add(Row.header("ОСНОВНЫЕ НАСТРОЙКИ"));
+            rows.add(Row.check("Подтверждать исходящие звонки", "general_confirm_calls", "Настройка сохраняется локально; обработчик звонков подключается отдельно."));
+            rows.add(Row.info("Отключение рекламы и локальный Premium не добавлены: эти пункты нельзя выдавать за работающие без реальных обработчиков."));
+        } else if ("admin".equals(screen)) {
+            rows.add(Row.header("OWNER PANEL"));
+            rows.add(Row.info("Панель управления требует серверной проверки роли OWNER. Тестовая видимость пункта меню не предоставляет административные права."));
+            rows.add(Row.info("Статистика, просмотр TON-платежей, подтверждение и выдача значков пока не подключены к этому экрану."));
         } else if ("spy".equals(screen)) {
             rows.add(Row.header("ЛОКАЛЬНАЯ ИСТОРИЯ"));
             rows.add(Row.check("Сохранять удалённые сообщения", "spy_deleted_messages", "Сохранять локальную копию до обработки удаления."));
