@@ -1,0 +1,103 @@
+package org.telegram.messenger;
+
+import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ImageSpan;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public final class AnigramBadgeController {
+    private static final String API = "https://rfgujzhganoqsuruxgoi.supabase.co/functions/v1/anigram-api";
+    private static final String API_KEY = "sb_publishable_J3KT0uxuVi7-VV0GgmNjFw_wKKY1_GC";
+    private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
+    private static final ConcurrentHashMap<Long, String> CACHE = new ConcurrentHashMap<>();
+    private static final Set<Long> LOADING = ConcurrentHashMap.newKeySet();
+
+    private AnigramBadgeController() { }
+
+    public static CharSequence decorate(Context context, long peerId, CharSequence name, Runnable changed) {
+        if (peerId == 0 || name == null) return name;
+        String code = peerId == AnigramConfig.OWNER_ID ? "developer" : CACHE.get(peerId);
+        if (code == null && context != null) {
+            code = context.getSharedPreferences("anigram_badges", Context.MODE_PRIVATE).getString(String.valueOf(peerId), null);
+            if (code != null) CACHE.put(peerId, code);
+        }
+        if ("none".equals(code)) return name;
+        if (code == null) {
+            load(context == null ? null : context.getApplicationContext(), peerId, changed);
+            return name;
+        }
+        try {
+            Drawable icon = context.getDrawable(R.drawable.anigram_badge);
+            if (icon == null) return name;
+            int color = "developer".equals(code) ? 0xFF9B6BFF :
+                    "official".equals(code) ? 0xFF4D9DFF :
+                    "supporter".equals(code) ? 0xFFFFC45C : 0xFF65C9D5;
+            icon = icon.mutate();
+            icon.setTint(color);
+            int size = AndroidUtilities.dp(16);
+            icon.setBounds(0, 0, size, size);
+            SpannableStringBuilder out = new SpannableStringBuilder(name);
+            int start = out.length();
+            out.append(" \uFFFC");
+            out.setSpan(new ImageSpan(icon, ImageSpan.ALIGN_BASELINE), start + 1, start + 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            return out;
+        } catch (Exception ignored) {
+            return name;
+        }
+    }
+
+    private static void load(Context context, long peerId, Runnable changed) {
+        if (context == null || !LOADING.add(peerId)) return;
+        String token = context.getSharedPreferences("anigram_private", Context.MODE_PRIVATE).getString("session_token", "");
+        if (token == null || token.isEmpty()) { LOADING.remove(peerId); return; }
+        NETWORK.execute(() -> {
+            String selected = null;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(API + "/badges/lookup?peer_ids=" + peerId).openConnection();
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(12000);
+                c.setRequestProperty("apikey", API_KEY);
+                c.setRequestProperty("Authorization", "Bearer " + token);
+                int status = c.getResponseCode();
+                InputStream in = status >= 200 && status < 300 ? c.getInputStream() : c.getErrorStream();
+                StringBuilder body = new StringBuilder();
+                if (in != null) try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                    String line; while ((line = reader.readLine()) != null) body.append(line);
+                }
+                c.disconnect();
+                if (status >= 200 && status < 300) {
+                    JSONArray badges = new JSONObject(body.toString()).optJSONArray("badges");
+                    if (badges != null) for (int i = 0; i < badges.length(); i++) {
+                        JSONObject item = badges.optJSONObject(i);
+                        if (item != null && String.valueOf(peerId).equals(item.optString("peer_id"))) {
+                            String candidate = item.optString("badge_code");
+                            if (selected == null || "developer".equals(candidate) || "official".equals(candidate) || "supporter".equals(candidate)) selected = candidate;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (selected == null) selected = "none";
+                CACHE.put(peerId, selected);
+                context.getSharedPreferences("anigram_badges", Context.MODE_PRIVATE).edit().putString(String.valueOf(peerId), selected).apply();
+                LOADING.remove(peerId);
+                AndroidUtilities.runOnUIThread(() -> { if (changed != null) changed.run(); });
+            }
+        });
+    }
+}

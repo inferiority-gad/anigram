@@ -5567,6 +5567,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             nameTextView[a].setFocusable(a == 0);
             nameTextView[a].setEllipsizeByGradient(true);
+            if (a == 1) {
+                nameTextView[a].addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                    if (nameTextView[1] == null) return;
+                    CharSequence currentName = nameTextView[1].getText();
+                    if (currentName == null || currentName.toString().indexOf('\uFFFC') >= 0) return;
+                    long peerId = userId != 0 ? userId : -chatId;
+                    if (peerId == 0) return;
+                    CharSequence decorated = org.telegram.messenger.AnigramBadgeController.decorate(getContext(), peerId, currentName, () -> {
+                        if (nameTextView[1] != null) {
+                            CharSequence latest = nameTextView[1].getText();
+                            if (latest != null && latest.toString().indexOf('\uFFFC') < 0) {
+                                nameTextView[1].setText(org.telegram.messenger.AnigramBadgeController.decorate(getContext(), peerId, latest, null));
+                            }
+                        }
+                    });
+                    if (decorated != currentName) nameTextView[1].setText(decorated);
+                });
+            }
             nameTextView[a].setRightDrawableOutside(a == 0);
             avatarContainer2.addView(nameTextView[a], LayoutHelper.createFrame(a == 0 ? initialTitleWidth : LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 109, -6, (a == 0 ? rightMargin - (hasTitleExpanded ? 10 : 0) : 0), 0));
         }

@@ -10,6 +10,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.SeekBar;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -32,7 +33,7 @@ import java.util.ArrayList;
 
 public class AnigramSettingsActivity extends BaseFragment {
     public static final String PREFS = "anigram_config";
-    private static final int HEADER = 0, INFO = 1, NAV = 2, CHECK = 3, HERO = 4, SHADOW = 5;
+    private static final int HEADER = 0, INFO = 1, NAV = 2, CHECK = 3, HERO = 4, SHADOW = 5, SLIDER = 6;
     private static final String PRIVATE_PREFS = "anigram_private";
     private static final String SESSION_TOKEN = "session_token";
     private final String screen;
@@ -100,6 +101,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.nav("Шпион", "Spy Mode · локальная история", "spy", R.drawable.msg_edit));
             rows.add(Row.nav("Кастомизация", "Внешний вид Anigram", "custom", R.drawable.msg_palette));
             rows.add(Row.nav("Основные настройки мода", "Реклама, Premium и звонки", "general", R.drawable.msg_settings));
+            rows.add(Row.nav("Поддержка и Другое", "Поддержать Anigram и настройки", "support", R.drawable.msg_settings));
             rows.add(Row.shadow());
             rows.add(Row.header("СЕРВИС"));
             rows.add(Row.nav("Подключить сервер Anigram", hasServerSession(context) ? "Подключён" : "Не подключён", "server", R.drawable.msg_bot));
@@ -109,12 +111,18 @@ public class AnigramSettingsActivity extends BaseFragment {
                 rows.add(Row.nav("Owner Panel", "Только владелец", "admin", R.drawable.msg_admins));
             }
         } else if ("ghost".equals(screen)) {
-            rows.add(Row.header("ПРИВАТНОСТЬ"));
-            rows.add(Row.check("Не читать сообщения", "ghost_no_read", "Блокирует отправку запросов отметки прочтения."));
-            rows.add(Row.check("Не читать истории", "ghost_no_stories", "Не отправляет подтверждение просмотра историй."));
-            rows.add(Row.check("Не отправлять онлайн", "ghost_no_online", "Ограничивает отправку статуса online."));
-            rows.add(Row.check("Не отправлять печатает", "ghost_no_typing", "Не отправляет действия набора текста."));
-            rows.add(Row.check("Читать при действиях", "ghost_read_on_action", "Разрешать отметку прочтения при отправке собственного сообщения."));
+            rows.add(Row.header("РЕЖИМ ПРИЗРАКА"));
+            rows.add(Row.check("Режим призрака 5/5", "ghost_mode_enabled", "Нажми, чтобы раскрыть или скрыть параметры."));
+            if (enabled(context, "ghost_mode_enabled")) {
+                rows.add(Row.check("Не читать сообщения", "ghost_no_read", "Блокирует отправку запросов отметки прочтения."));
+                rows.add(Row.check("Не читать истории", "ghost_no_stories", "Не отправляет подтверждение просмотра историй."));
+                rows.add(Row.check("Не отправлять онлайн", "ghost_no_online", "Ограничивает отправку статуса online."));
+                rows.add(Row.check("Не отправлять печатает", "ghost_no_typing", "Не отправляет действия набора текста."));
+                rows.add(Row.check("Читать при действиях", "ghost_read_on_action", "Разрешать отметку прочтения при отправке собственного сообщения."));
+                rows.add(Row.check("Использовать отложку", "ghost_use_delay", "Локальная настройка отложенной отправки."));
+                rows.add(Row.check("Отправлять без звука", "ghost_send_silent", "Предлагать отправку сообщений без звукового уведомления."));
+                rows.add(Row.check("Предлагать призрака для сторис", "ghost_story_suggestion", "Показывать подсказку режима приватности для историй."));
+            }
             rows.add(Row.info("Это локальные переключатели. Работа каждого пункта зависит от сетевого обработчика приложения и ограничений Telegram."));
         } else if ("general".equals(screen)) {
             rows.add(Row.header("ОСНОВНЫЕ НАСТРОЙКИ"));
@@ -128,6 +136,11 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.header("ЛОКАЛЬНАЯ ИСТОРИЯ"));
             rows.add(Row.check("Сохранять удалённые сообщения", "spy_deleted_messages", "Сохранять локальную копию до обработки удаления."));
             rows.add(Row.check("Сохранять историю правок", "spy_edit_history", "Сохранять предыдущий текст изменённых сообщений."));
+            rows.add(Row.check("Управление исключениями", "spy_exceptions_enabled", "Включить список исключений для локального сохранения."));
+            rows.add(Row.check("Сохранять вложения", "spy_save_attachments", "Сохранять копии вложений в локальном кэше."));
+            rows.add(Row.slider("Лимит кэша вложений", "spy_cache_limit_mb"));
+            rows.add(Row.check("Сохранять дату чтения", "spy_save_read_date", "Сохранять локальную отметку времени чтения."));
+            rows.add(Row.check("Сохранять последний онлайн", "spy_save_last_online", "Сохранять локально последнее замеченное время онлайн."));
             rows.add(Row.info("История удалённых сообщений и предыдущих версий доступна непосредственно в чате."));
         } else {
             rows.add(Row.header("ВНЕШНИЙ ВИД"));
@@ -147,11 +160,19 @@ public class AnigramSettingsActivity extends BaseFragment {
             else if ("general".equals(row.target)) presentFragment(new GeneralModActivity());
             else if ("server".equals(row.target)) presentFragment(new AnigramCustomizationActivity());
             else if ("admin".equals(row.target) && isOwner()) presentFragment(new AnigramAdminActivity());
+            else if ("support".equals(row.target)) presentFragment(new AnigramSupportActivity());
+            else if ("support".equals(row.target)) presentFragment(new AnigramSupportActivity());
         } else if (row.type == CHECK) {
             SharedPreferences prefs = preferences(getParentActivity());
             boolean next = !prefs.getBoolean(row.key, false);
             prefs.edit().putBoolean(row.key, next).apply();
-            adapter.notifyItemChanged(position);
+            if ("ghost_mode_enabled".equals(row.key)) {
+                adapter.items.clear();
+                adapter.items.addAll(rows(getParentActivity()));
+                adapter.notifyDataSetChanged();
+            } else {
+                adapter.notifyItemChanged(position);
+            }
         }
     }
 
@@ -165,6 +186,7 @@ public class AnigramSettingsActivity extends BaseFragment {
         static Row info(String t) { Row r = new Row(); r.type = INFO; r.title = t; return r; }
         static Row nav(String t, String d, String target, int icon) { Row r = new Row(); r.type = NAV; r.title = t; r.detail = d; r.target = target; r.icon = icon; return r; }
         static Row check(String t, String key, String d) { Row r = new Row(); r.type = CHECK; r.title = t; r.key = key; r.detail = d; return r; }
+        static Row slider(String t, String key) { Row r = new Row(); r.type = SLIDER; r.title = t; r.key = key; return r; }
     }
 
     private class ListAdapter extends RecyclerListView.SelectionAdapter {
@@ -226,6 +248,17 @@ public class AnigramSettingsActivity extends BaseFragment {
                 view = new TextInfoPrivacyCell(context);
             } else if (type == CHECK) {
                 view = new TextCheckCell(context);
+            } else if (type == SLIDER) {
+                LinearLayout box = new LinearLayout(context);
+                box.setOrientation(LinearLayout.VERTICAL);
+                box.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(10), AndroidUtilities.dp(20), AndroidUtilities.dp(10));
+                TextView label = new TextView(context);
+                label.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                box.addView(label, new LinearLayout.LayoutParams(-1, -2));
+                SeekBar seek = new SeekBar(context);
+                box.addView(seek, new LinearLayout.LayoutParams(-1, -2));
+                box.setTag(new Object[]{label, seek});
+                view = box;
             } else {
                 view = new TextCell(context);
             }
@@ -250,6 +283,23 @@ public class AnigramSettingsActivity extends BaseFragment {
                 TextCheckCell cell = (TextCheckCell) view;
                 cell.setTextAndCheck(row.title, enabled(context, row.key), true);
                 cell.setEnabled(true);
+            } else if (row.type == SLIDER && view instanceof LinearLayout) {
+                Object[] controls = (Object[]) view.getTag();
+                TextView label = (TextView) controls[0];
+                SeekBar seek = (SeekBar) controls[1];
+                SharedPreferences prefs = preferences(context);
+                int progress = prefs.getInt(row.key, 50);
+                seek.setMax(100);
+                seek.setProgress(progress);
+                label.setText(row.title + ": " + (progress == 100 ? "∞" : (300 + progress * 17) + " MB"));
+                seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                    @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                        label.setText(row.title + ": " + (value == 100 ? "∞" : (300 + value * 17) + " MB"));
+                        if (fromUser) prefs.edit().putInt(row.key, value).apply();
+                    }
+                    @Override public void onStartTrackingTouch(SeekBar bar) { }
+                    @Override public void onStopTrackingTouch(SeekBar bar) { }
+                });
             }
         }
     }

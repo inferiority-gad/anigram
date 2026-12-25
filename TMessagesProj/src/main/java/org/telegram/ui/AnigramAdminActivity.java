@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.widget.*;
+import android.text.InputType;
 import android.view.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -52,8 +53,8 @@ public class AnigramAdminActivity extends BaseFragment {
         Button refresh=new Button(context); refresh.setText("Обновить"); root.addView(refresh,lp()); refresh.setOnClickListener(v->load());
         heading("TON-ПЛАТЕЖИ"); payments=new LinearLayout(context); payments.setOrientation(LinearLayout.VERTICAL); root.addView(payments,lp());
         heading("УПРАВЛЕНИЕ ЗНАЧКАМИ");
-        userId=new EditText(context); userId.setSingleLine(true); userId.setHint("Telegram User ID"); root.addView(userId,lp());
-        badge=new Spinner(context); badge.setAdapter(new ArrayAdapter<>(context,android.R.layout.simple_spinner_dropdown_item,new String[]{"supporter","verified","founder","moderator"})); root.addView(badge,lp());
+        userId=new EditText(context); userId.setSingleLine(true); userId.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED); userId.setHint("ID пользователя или канала (например, -100...)"); root.addView(userId,lp());
+        badge=new Spinner(context); badge.setAdapter(new ArrayAdapter<>(context,android.R.layout.simple_spinner_dropdown_item,new String[]{"developer","official","supporter","verified","founder","early_supporter"})); root.addView(badge,lp());
         LinearLayout row=new LinearLayout(context);
         Button grant=new Button(context); grant.setText("Выдать");
         Button revoke=new Button(context); revoke.setText("Забрать");
