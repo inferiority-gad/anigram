@@ -5328,7 +5328,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         };
         if (myProfile) {
-            avatarContainer2.setBackgroundResource(R.drawable.anigram_profile_sakura);
+            avatarContainer2.setBackgroundResource(Theme.isCurrentThemeDark() ? R.drawable.anigram_profile_sakura : R.drawable.anigram_profile_sakura_light);
         }
         fallbackImage = new ImageReceiver(avatarContainer2);
         fallbackImage.setRoundRadius(AndroidUtilities.dp(11));
