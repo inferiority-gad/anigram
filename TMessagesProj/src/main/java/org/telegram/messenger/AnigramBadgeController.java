@@ -8,6 +8,7 @@ import android.text.style.ImageSpan;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.telegram.ui.Components.AnigramBadgeDrawable;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 
@@ -131,7 +132,7 @@ public final class AnigramBadgeController {
             return name;
         }
         try {
-            Drawable icon = new AnigramBadgeDrawable("supporter".equals(code) ? 3 : "tester".equals(code) ? 2 : "official".equals(code) ? 1 : 0);
+            Drawable icon = new AnigramBadgeDrawable("supporter".equals(code) ? AnigramBadgeDrawable.SUPPORTER : "tester".equals(code) ? AnigramBadgeDrawable.TESTER : "official".equals(code) ? AnigramBadgeDrawable.OFFICIAL : AnigramBadgeDrawable.DEVELOPER, AndroidUtilities.dp(18));
             if (icon == null) return name;
             icon = icon.mutate();
             int size = AndroidUtilities.dp(16);
@@ -152,6 +153,7 @@ public final class AnigramBadgeController {
         if (token == null || token.isEmpty()) { LOADING.remove(peerId); return; }
         NETWORK.execute(() -> {
             String selected = null;
+            boolean lookupSucceeded = false;
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(API + "/badges/lookup?peer_ids=" + peerId).openConnection();
                 c.setConnectTimeout(10000);
@@ -166,6 +168,7 @@ public final class AnigramBadgeController {
                 }
                 c.disconnect();
                 if (status >= 200 && status < 300) {
+                    lookupSucceeded = true;
                     JSONArray badges = new JSONObject(body.toString()).optJSONArray("badges");
                     if (badges != null) for (int i = 0; i < badges.length(); i++) {
                         JSONObject item = badges.optJSONObject(i);
@@ -177,11 +180,13 @@ public final class AnigramBadgeController {
                 }
             } catch (Exception ignored) {
             } finally {
-                if (selected == null) selected = "none";
-                CACHE.put(peerId, selected);
-                context.getSharedPreferences("anigram_badges", Context.MODE_PRIVATE).edit().putString(String.valueOf(peerId), selected).apply();
+                if (lookupSucceeded) {
+                    if (selected == null) selected = "none";
+                    CACHE.put(peerId, selected);
+                    context.getSharedPreferences("anigram_badges", Context.MODE_PRIVATE).edit().putString(String.valueOf(peerId), selected).apply();
+                    AndroidUtilities.runOnUIThread(() -> { if (changed != null) changed.run(); });
+                }
                 LOADING.remove(peerId);
-                AndroidUtilities.runOnUIThread(() -> { if (changed != null) changed.run(); });
             }
         });
     }

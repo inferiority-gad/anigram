@@ -2,11 +2,11 @@
 
 Repository: `inferiority-gad/anigram`
 Branch: `feature/anigram-settings-ghostmode`
-Last recorded head: `37fd7213ee068e256e0946ebaba246225fa50f54`
+Last recorded head: `3ef2fd506b2e9ed562473c2fb1bdac5838a8d62f`
 
-## Stage 1 — bug fixes and badge delivery
+## Stage 1 — badge pipeline
 
-Status: **code changes in this commit; CI and device verification pending**.
+Status: **badge pipeline fixes committed; CI pending; device verification required**.
 
 - Owner Panel checks the server's explicit `ok` response before reporting success.
 - Badge assignment clears the cached role for the resolved target ID returned by the server.
@@ -15,11 +15,14 @@ Status: **code changes in this commit; CI and device verification pending**.
 - Removed “Удалить аккаунт” from the Anigram support/settings screen.
 - Main dialogs title overlay substitutes “Anigram” when the app title arrives as literal “Telegram”; service-chat titles are not changed.
 - AppName in the default, Russian and Ukrainian string resources is already `Anigram`.
+- Added the supplied animated `Components.AnigramBadgeDrawable` and routed profile and chat-list badge rendering through it (24dp profile bulletin, 18dp chat-list span).
+- Badge lookup now preserves existing cache on HTTP/auth/network failures instead of permanently caching `none`; a successful empty lookup still caches `none`.
+- Fixed the Supabase `/badges/lookup` peer-ID filter: the previous double-escaped regex rejected ordinary numeric Telegram IDs, so assigned badges were never returned by lookup.
 - Badge crash root cause remains **unconfirmed** until an actual device stacktrace is collected.
 
 ## Stage 2 — Anigram UI and cleanup
 
-Status: **implementation pushed; latest CI pending/running; device verification pending**.
+Status: **implementation pushed in earlier commits; device verification pending**.
 
 - Main Anigram settings action bar now uses the active theme instead of transparent black.
 - Main category rows now use colored rounded icon tiles, rounded theme-aware card surfaces, margins, and title/subtitle layout.

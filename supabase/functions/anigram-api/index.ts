@@ -302,7 +302,7 @@ Deno.serve(async (req: Request) => {
 
     if (req.method === "GET" && route === "/badges/lookup") {
       const rawIds = (url.searchParams.get("peer_ids") || "").split(",").filter(Boolean).slice(0, 100);
-      const peerIds = rawIds.filter(id => /^-?\\d+$/.test(id) && id !== "0");
+      const peerIds = rawIds.filter(id => /^-?\d+$/.test(id) && id !== "0");
       if (peerIds.length === 0) return reply(200, { ok: true, badges: [] });
       const positiveIds = peerIds.filter(id => !id.startsWith("-"));
       const negativeIds = peerIds.filter(id => id.startsWith("-"));

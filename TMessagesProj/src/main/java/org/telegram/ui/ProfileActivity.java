@@ -5584,7 +5584,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 else if ("tester".equals(badgeCode)) badgeText = "Этот пользователь является официальным тестировщиком Anigram.";
                 else badgeText = "Этот пользователь поддержал разработку Anigram.";
                 int badgeRole = "supporter".equals(badgeCode) ? 3 : "tester".equals(badgeCode) ? 2 : "official".equals(badgeCode) ? 1 : 0;
-                org.telegram.messenger.AnigramBadgeDrawable badgeDrawable = new org.telegram.messenger.AnigramBadgeDrawable(badgeRole);
+                org.telegram.ui.Components.AnigramBadgeDrawable badgeDrawable = new org.telegram.ui.Components.AnigramBadgeDrawable(badgeRole, dp(24));
                 badgeDrawable.setBounds(0, 0, dp(32), dp(32));
                 BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(badgeDrawable, DialogObject.getName(badgePeerId), badgeText).show();
             });
