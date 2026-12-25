@@ -449,7 +449,10 @@ public class AnigramSettingsActivity extends BaseFragment {
                 tile.setColor(tileColor);
                 tile.setCornerRadius(AndroidUtilities.dp(12));
                 iconBox.setBackground(tile);
-                view.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), 0));
+                view.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(18), Theme.getColor(Theme.key_windowBackgroundWhite)));
+                RecyclerView.LayoutParams cardParams = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                cardParams.setMargins(AndroidUtilities.dp(12), AndroidUtilities.dp(4), AndroidUtilities.dp(12), AndroidUtilities.dp(4));
+                view.setLayoutParams(cardParams);
             } else if (view instanceof TextCell) {
                 TextCell cell = (TextCell) view;
                 if ("server".equals(row.target) || (row.target != null && (row.target.startsWith("link_") || row.target.startsWith("spy_")))) {

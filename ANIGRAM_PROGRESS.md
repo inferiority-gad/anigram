@@ -19,7 +19,8 @@ Status: **code committed; CI build passed; device verification pending**.
 Status: **implementation pushed in `f8402ac` and follow-up `14c4744`; CI is still running at checkout; device verification pending**.
 
 - Main Anigram settings action bar now uses the active theme instead of transparent black.
-- Main category rows now use colored rounded icon tiles and title/subtitle layout.
+- Main category rows now use colored rounded icon tiles, rounded theme-aware card surfaces, margins, and title/subtitle layout.
+- Collapsed stories title overlay now substitutes `Anigram` for the app-name resource on the main dialogs screen.
 - `ProfileActivity` retains its normal image-updater result callback after the custom-background picker was removed.
 - Removed the app-icon picker entry and dialog implementation.
 - Removed custom profile-background menu, image view, picker result handler, file loader, and reset action from `ProfileActivity`.
