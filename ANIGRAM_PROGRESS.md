@@ -2,7 +2,17 @@
 
 Repository: `inferiority-gad/anigram`
 Branch: `feature/anigram-settings-ghostmode`
-Last recorded head: `e2acd32f8b1fc104bc433b9cc2afa223f72aa389`
+Last implementation commit before this progress update: `992c881a24441dfed027e43e144251259033e942`
+
+## Current task — profile screen (dark and light themes)
+
+Status: **not started; workflow automation committed**.
+
+- Added automatic Android build trigger on every push to `feature/anigram-settings-ghostmode`; retained `workflow_dispatch` for manual builds.
+- Workflow commit: `992c881a24441dfed027e43e144251259033e942`.
+- The build artifact remains named `anigram-apk`; CI success must be confirmed from the run for the exact pushed SHA before sharing an APK.
+- Next implementation scope is only `ProfileActivity`: reproduce the approved profile mockup in dark and light themes; use actual Telegram account data; remove follower/post counters and Premium label; show four bottom tabs including Profile; use sakura as the default background and allow selecting a custom background.
+- Do not change chat-list or settings screens in this stage. Device screenshot comparison is still required after installing the APK.
 
 ## Stage 1 — badge pipeline
 
