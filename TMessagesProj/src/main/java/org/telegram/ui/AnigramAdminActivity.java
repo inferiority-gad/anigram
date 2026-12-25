@@ -17,6 +17,8 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCell;
 import java.io.*;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -72,13 +74,19 @@ public class AnigramAdminActivity extends BaseFragment {
             JSONObject st=overview.optJSONObject("stats");
             JSONArray list=request("/admin/payments","GET",null,token).optJSONArray("payments");
             if(list==null)list=new JSONArray();
-            double total=0;
-            for(int i=0;i<list.length();i++){JSONObject item=list.optJSONObject(i);if(item!=null&&"confirmed".equals(item.optString("status")))total+=item.optDouble("amount_ton",item.optDouble("ton_amount",item.optDouble("amount",0)));}
+            BigDecimal total=BigDecimal.ZERO;
+            for(int i=0;i<list.length();i++){
+                JSONObject item=list.optJSONObject(i);
+                if(item!=null&&"confirmed".equals(item.optString("status"))){
+                    BigDecimal amount=paymentAmountTon(item);
+                    if(amount!=null) total=total.add(amount);
+                }
+            }
             String summary="Пользователи: "+(st==null?"—":st.optInt("users"))+
                 "\nОнлайн: API не предоставляет"+
                 "\nОжидают TON: "+(st==null?"—":st.optInt("pending_payments"))+
                 "\nПодтверждено: "+(st==null?"—":st.optInt("confirmed_payments"))+
-                "\nСумма подтверждённых: "+String.format(java.util.Locale.US,"%.4f TON",total);
+                "\nСумма подтверждённых: "+formatTon(total);
             JSONArray finalList=list;
             AndroidUtilities.runOnUIThread(()->{if(stats!=null){stats.setText(summary);render(finalList);}});
         }catch(Exception e){error(e.getMessage());}});
@@ -90,18 +98,39 @@ public class AnigramAdminActivity extends BaseFragment {
         for(int i=0;i<list.length();i++){
             JSONObject p=list.optJSONObject(i); if(p==null)continue;
             String id=p.optString("id"), status=p.optString("status","unknown");
-            String amount=p.optString("amount_ton",p.optString("ton_amount",p.optString("amount","—")));
+            String amount=formatTon(paymentAmountTon(p));
             String who=p.optString("telegram_id",p.optString("user_id","—"));
-            TextCell b=new TextCell(getParentActivity()); b.setTextAndValue(amount+" TON · "+status,"ID: "+who,true);
+            TextCell b=new TextCell(getParentActivity()); b.setTextAndValue(amount+" · "+status,"ID: "+who,true);
             payments.addView(b,lp()); b.setOnClickListener(v->{
                 if(!"pending".equals(status)){Toast.makeText(getParentActivity(),"Платёж уже обработан.",Toast.LENGTH_SHORT).show();return;}
                 new android.app.AlertDialog.Builder(getParentActivity()).setTitle("TON-платёж")
-                    .setMessage("Сумма: "+amount+" TON\nПользователь: "+who)
+                    .setMessage("Сумма: "+amount+"\nПользователь: "+who)
                     .setPositiveButton("Подтвердить",(d,w)->review(id,"confirmed"))
                     .setNegativeButton("Отклонить",(d,w)->review(id,"rejected"))
                     .setNeutralButton("Отмена",null).show();
             });
         }
+    }
+
+    private static BigDecimal decimalValue(Object raw) {
+        if (raw == null || raw == JSONObject.NULL) return null;
+        String value = String.valueOf(raw).trim().replace(',', '.').replaceAll("(?i)\\s*TON\\s*$", "").trim();
+        if (value.isEmpty() || "null".equalsIgnoreCase(value)) return null;
+        try { return new BigDecimal(value); } catch (NumberFormatException ignored) { return null; }
+    }
+
+    private static BigDecimal paymentAmountTon(JSONObject payment) {
+        BigDecimal nano = decimalValue(payment.opt("amount_nano"));
+        if (nano != null) return nano.movePointLeft(9);
+        for (String key : new String[]{"amount_ton", "ton_amount", "amount"}) {
+            BigDecimal amount = decimalValue(payment.opt(key));
+            if (amount != null) return amount;
+        }
+        return null;
+    }
+
+    private static String formatTon(BigDecimal amount) {
+        return amount == null ? "—" : amount.setScale(2, RoundingMode.HALF_UP).toPlainString() + " TON";
     }
 
     private void review(String id,String status){JSONObject body=new JSONObject();try{body.put("payment_id",id);body.put("status",status);}catch(Exception e){return;}post("/admin/payment/review",body);}

@@ -33,25 +33,73 @@ public final class AnigramBadgeController {
 
     private AnigramBadgeController() { }
 
+    private static boolean isOfficialUsername(String username) {
+        if (username == null || username.isEmpty()) return false;
+        for (String official : OFFICIAL_USERNAMES) {
+            if (official.equalsIgnoreCase(username)) return true;
+        }
+        return false;
+    }
+
     private static String builtInBadge(long peerId) {
         if (peerId == AnigramConfig.OWNER_ID) return "developer";
         String cached = BUILTIN.get(peerId);
         if (cached != null) return cached;
         try {
-            MessagesController controller = MessagesController.getInstance(UserConfig.selectedAccount);
-            for (String username : OFFICIAL_USERNAMES) {
-                TLObject peer = controller.getUserOrChat(username);
-                if ((peer instanceof TLRPC.User && ((TLRPC.User) peer).id == peerId) || (peer instanceof TLRPC.Chat && -((TLRPC.Chat) peer).id == peerId)) {
-                    BUILTIN.put(peerId, "official");
-                    return "official";
-                }
+            TLObject peer = MessagesController.getInstance(UserConfig.selectedAccount).getUserOrChat(peerId);
+            String username = null;
+            if (peer instanceof TLRPC.User) {
+                username = ((TLRPC.User) peer).username;
+            } else if (peer instanceof TLRPC.Chat) {
+                username = ((TLRPC.Chat) peer).username;
+            }
+            if (isOfficialUsername(username)) {
+                BUILTIN.put(peerId, "official");
+                return "official";
             }
         } catch (Exception ignored) { }
         return null;
     }
 
+    private static final java.util.concurrent.CopyOnWriteArrayList<Runnable> BADGE_REFRESH_LISTENERS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final java.util.concurrent.atomic.AtomicInteger OFFICIAL_LOOKUPS_LEFT = new java.util.concurrent.atomic.AtomicInteger(3);
+    private static volatile boolean officialLookupsStarted;
+    private static volatile boolean officialLookupsDone;
+
+    private static void resolveOfficialUsernames(Runnable changed) {
+        if (officialLookupsDone) return;
+        if (changed != null) BADGE_REFRESH_LISTENERS.addIfAbsent(changed);
+        synchronized (AnigramBadgeController.class) {
+            if (officialLookupsStarted || officialLookupsDone) return;
+            officialLookupsStarted = true;
+        }
+        MessagesController controller = MessagesController.getInstance(UserConfig.selectedAccount);
+        for (String username : OFFICIAL_USERNAMES) {
+            try {
+                controller.getUserNameResolver().resolve(username, peerId -> {
+                    if (peerId != null) {
+                        BUILTIN.put(peerId, "official");
+                        for (Runnable refresh : BADGE_REFRESH_LISTENERS) {
+                            AndroidUtilities.runOnUIThread(refresh);
+                        }
+                    }
+                    if (OFFICIAL_LOOKUPS_LEFT.decrementAndGet() == 0) {
+                        officialLookupsDone = true;
+                        BADGE_REFRESH_LISTENERS.clear();
+                    }
+                });
+            } catch (Exception ignored) {
+                if (OFFICIAL_LOOKUPS_LEFT.decrementAndGet() == 0) {
+                    officialLookupsDone = true;
+                    BADGE_REFRESH_LISTENERS.clear();
+                }
+            }
+        }
+    }
+
     public static CharSequence decorate(Context context, long peerId, CharSequence name, Runnable changed) {
         if (peerId == 0 || name == null) return name;
+        resolveOfficialUsernames(changed);
         String builtin = builtInBadge(peerId);
         String code = builtin != null ? builtin : CACHE.get(peerId);
         if (code == null && context != null) {

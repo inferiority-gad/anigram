@@ -34,12 +34,12 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.drawable.anigram_icon_primary, R.string.AppIconDefault),
-        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.drawable.anigram_icon_classic, R.string.AppIconVintage),
-        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.drawable.anigram_icon_ocean, R.string.AppIconAqua),
-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.drawable.anigram_icon_premium, R.string.AppIconPremium, true),
-        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.drawable.anigram_icon_turbo, R.string.AppIconTurbo, true),
-        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.drawable.anigram_icon_night, R.string.AppIconNox, true);
+        DEFAULT("DefaultIcon", R.drawable.anigram_icon_bg_primary, R.drawable.anigram_icon_primary, R.string.AppIconDefault),
+        VINTAGE("VintageIcon", R.drawable.anigram_icon_bg_classic, R.drawable.anigram_icon_classic, R.string.AppIconVintage),
+        AQUA("AquaIcon", R.drawable.anigram_icon_bg_ocean, R.drawable.anigram_icon_ocean, R.string.AppIconAqua),
+        PREMIUM("PremiumIcon", R.drawable.anigram_icon_bg_premium, R.drawable.anigram_icon_premium, R.string.AppIconPremium, true),
+        TURBO("TurboIcon", R.drawable.anigram_icon_bg_turbo, R.drawable.anigram_icon_turbo, R.string.AppIconTurbo, true),
+        NOX("NoxIcon", R.drawable.anigram_icon_bg_night, R.drawable.anigram_icon_night, R.string.AppIconNox, true);
 
         public final String key;
         public final int background;

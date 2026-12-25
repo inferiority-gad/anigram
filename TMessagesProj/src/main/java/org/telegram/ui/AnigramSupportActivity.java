@@ -7,7 +7,6 @@ import android.net.Uri;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -42,7 +41,7 @@ public class AnigramSupportActivity extends BaseFragment {
     private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
     private EditText amountInput, transactionInput;
     private TextView statusView;
-    private String walletAddress = "UQDWHzn2ykt8z0BE0kMydxj89ttf1wJfIIyEqUcZYDmegfwK";
+    private static final String WALLET_ADDRESS = "UQDWHzn2ykt8z0BE0kMydxj89ttf1wJfIIyEqUcZYDmegfwK";
 
     @Override
     public View createView(Context context) {
@@ -55,8 +54,8 @@ public class AnigramSupportActivity extends BaseFragment {
 
         LinearLayout root=new LinearLayout(context); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         HeaderCell h=new HeaderCell(context); h.setText("ПОДДЕРЖКА ANIGRAM"); root.addView(h,match());
-        TextCell ton=new TextCell(context); ton.setTextAndIcon("Tonkeeper",R.drawable.msg_ton,true); root.addView(ton,match()); ton.setOnClickListener(v->showPaymentDialog(context));
-        TextInfoPrivacyCell info=new TextInfoPrivacyCell(context); info.setText("TON-кошелёк: "+walletAddress+"\nПосле оплаты отправь хэш транзакции на проверку."); root.addView(info,match());
+        TextCell ton=new TextCell(context); ton.setTextAndIcon("Tonkeeper",R.drawable.settings_wallet,true); root.addView(ton,match()); ton.setOnClickListener(v->showPaymentDialog(context));
+        TextInfoPrivacyCell info=new TextInfoPrivacyCell(context); info.setText("TON-кошелёк: "+WALLET_ADDRESS+"\nПосле оплаты отправь хэш транзакции на проверку."); root.addView(info,match());
         statusView=new TextView(context); statusView.setText("Значок supporter выдаётся после подтверждения платежа."); statusView.setTextSize(13); statusView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText)); statusView.setPadding(AndroidUtilities.dp(16),AndroidUtilities.dp(8),AndroidUtilities.dp(16),AndroidUtilities.dp(8)); root.addView(statusView,match());
         HeaderCell sh=new HeaderCell(context); sh.setText("НАСТРОЙКИ"); root.addView(sh,match());
         TextCell export=new TextCell(context); export.setTextAndIcon("Экспортировать настройки",R.drawable.msg_share,true); root.addView(export,match()); export.setOnClickListener(v->exportSettings(context));
@@ -65,30 +64,18 @@ public class AnigramSupportActivity extends BaseFragment {
         return fragmentView;
     }
 
-    private void loadWallet(Context context) {
-        NETWORK.execute(() -> {
-            try {
-                JSONObject config = request("/support/config", "GET", null, session(context));
-                walletAddress = config.getString("wallet");
-                AndroidUtilities.runOnUIThread(() -> statusView.setText("Кошелёк поддержки загружен. Значок supporter выдаётся после проверки транзакции."));
-            } catch (Exception e) {
-                AndroidUtilities.runOnUIThread(() -> statusView.setText("TON-поддержка пока не настроена на сервере."));
-            }
-        });
-    }
-
     private void showPaymentDialog(Context context) { LinearLayout form=new LinearLayout(context); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(AndroidUtilities.dp(20),AndroidUtilities.dp(8),AndroidUtilities.dp(20),0); amountInput=new EditText(context); amountInput.setSingleLine(true); amountInput.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL); amountInput.setHint("Сумма в TON"); form.addView(amountInput,match()); transactionInput=new EditText(context); transactionInput.setSingleLine(true); transactionInput.setHint("Хэш транзакции"); form.addView(transactionInput,match()); new android.app.AlertDialog.Builder(context).setTitle("Поддержать Anigram").setView(form).setPositiveButton("Открыть Tonkeeper",(d,w)->openTonkeeper(context)).setNeutralButton("Отправить хэш",(d,w)->submitPayment(context)).setNegativeButton("Закрыть",null).show(); }
     private void openTonkeeper(Context context) {
-        if (walletAddress.isEmpty()) {
+        if (WALLET_ADDRESS.isEmpty()) {
             Toast.makeText(context, "Реквизиты поддержки пока не настроены.", Toast.LENGTH_LONG).show();
             return;
         }
         try {
-            BigDecimal amount = new BigDecimal(amountInput.getText().toString().trim());
+            BigDecimal amount = new BigDecimal(amountInput.getText().toString().trim().replace(',', '.'));
             if (amount.compareTo(BigDecimal.ZERO) <= 0 || amount.scale() > 9) throw new NumberFormatException();
             String nano = amount.movePointRight(9).setScale(0, RoundingMode.DOWN).toPlainString();
             String telegramId = String.valueOf(UserConfig.getInstance(currentAccount).getClientUserId());
-            Uri payment = new Uri.Builder().scheme("ton").authority("transfer").appendPath(walletAddress)
+            Uri payment = new Uri.Builder().scheme("ton").authority("transfer").appendPath(WALLET_ADDRESS)
                     .appendQueryParameter("amount", nano)
                     .appendQueryParameter("text", "anigram_" + telegramId).build();
             context.startActivity(new Intent(Intent.ACTION_VIEW, payment));
@@ -104,8 +91,9 @@ public class AnigramSupportActivity extends BaseFragment {
         String amountText = amountInput.getText().toString().trim();
         if (hash.isEmpty()) { transactionInput.setError("Введи хэш транзакции"); return; }
         try {
-            BigDecimal amount = new BigDecimal(amountText);
-            long nano = amount.movePointRight(9).setScale(0, RoundingMode.DOWN).longValueExact();
+            BigDecimal amount = new BigDecimal(amountText.replace(',', '.'));
+            if (amount.compareTo(BigDecimal.ZERO) <= 0 || amount.scale() > 9) throw new NumberFormatException();
+            long nano = amount.movePointRight(9).setScale(0, RoundingMode.UNNECESSARY).longValueExact();
             if (nano <= 0) throw new NumberFormatException();
             JSONObject body = new JSONObject();
             body.put("currency", "TON");

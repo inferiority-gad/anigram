@@ -117,7 +117,9 @@
             android:enabled="true"
             android:name="org.telegram.messenger.DefaultIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:exported="true">
+            android:exported="true"
+            android:icon="@mipmap/anigram_primary_launcher"
+            android:roundIcon="@mipmap/anigram_primary_launcher">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -131,9 +133,9 @@
             android:enabled="false"
             android:name="org.telegram.messenger.VintageIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_6_launcher"
-            android:roundIcon="@mipmap/icon_6_launcher_round"
-            android:exported="true">
+            android:exported="true"
+            android:icon="@mipmap/anigram_classic_launcher"
+            android:roundIcon="@mipmap/anigram_classic_launcher">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -147,9 +149,9 @@
             android:enabled="false"
             android:name="org.telegram.messenger.AquaIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_4_launcher"
-            android:roundIcon="@mipmap/icon_4_launcher_round"
-            android:exported="true">
+            android:exported="true"
+            android:icon="@mipmap/anigram_ocean_launcher"
+            android:roundIcon="@mipmap/anigram_ocean_launcher">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -163,9 +165,9 @@
             android:enabled="false"
             android:name="org.telegram.messenger.PremiumIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_3_launcher"
-            android:roundIcon="@mipmap/icon_3_launcher_round"
-            android:exported="true">
+            android:exported="true"
+            android:icon="@mipmap/anigram_premium_launcher"
+            android:roundIcon="@mipmap/anigram_premium_launcher">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -179,9 +181,9 @@
             android:enabled="false"
             android:name="org.telegram.messenger.TurboIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_5_launcher"
-            android:roundIcon="@mipmap/icon_5_launcher_round"
-            android:exported="true">
+            android:exported="true"
+            android:icon="@mipmap/anigram_turbo_launcher"
+            android:roundIcon="@mipmap/anigram_turbo_launcher">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -195,9 +197,9 @@
             android:enabled="false"
             android:name="org.telegram.messenger.NoxIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_2_launcher"
-            android:roundIcon="@mipmap/icon_2_launcher_round"
-            android:exported="true">
+            android:exported="true"
+            android:icon="@mipmap/anigram_night_launcher"
+            android:roundIcon="@mipmap/anigram_night_launcher">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

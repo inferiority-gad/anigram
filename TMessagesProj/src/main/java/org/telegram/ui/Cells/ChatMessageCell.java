@@ -18488,10 +18488,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else {
             currentTimeString = timeString;
         }
-        if (currentMessageObject.deleted && !currentMessageObject.isOut()
+        if (currentMessageObject.deleted
                 && org.telegram.messenger.AnigramConfig.isEnabled("spy_deleted_messages")
+                && org.telegram.messenger.AnigramConfig.getBoolean("custom_deleted_marker", true)
                 && !TextUtils.isEmpty(currentTimeString)) {
-            currentTimeString = TextUtils.concat("удалено • ", currentTimeString);
+            String marker = "удалено • ";
+            SpannableStringBuilder deletedTime = new SpannableStringBuilder(marker);
+            deletedTime.setSpan(new android.text.style.ForegroundColorSpan(
+                    org.telegram.messenger.AnigramConfig.getInt("custom_deleted_label_color", 0xFFB58CFF)),
+                    0, marker.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            deletedTime.append(currentTimeString);
+            currentTimeString = deletedTime;
         }
         if (currentMessageObject.isStakedDice()) {
             currentTimeString = TextUtils.concat("💎", StarsIntroActivity.formatTON(currentMessageObject.getStakedDiceAmount()), "  ", currentTimeString);
@@ -20151,7 +20158,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         final int restore = canvas.getSaveCount();
-        if (currentMessageObject.deleted && !currentMessageObject.isOut() && AnigramConfig.isEnabled("spy_deleted_messages") && AnigramConfig.isEnabled("custom_deleted_translucent")) { canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), 166); }
+        if (currentMessageObject.deleted && AnigramConfig.isEnabled("spy_deleted_messages") && AnigramConfig.isEnabled("custom_deleted_translucent")) { canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), 166); }
         int restoreToSponosoredAlpha = -1;
         if (sponosoredAlpha != 255) {
             restoreToSponosoredAlpha = canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), sponosoredAlpha);

@@ -150,6 +150,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.header("ОСНОВНЫЕ НАСТРОЙКИ"));
             rows.add(Row.check("Локальный Telegram Premium", "general_local_premium", "Локально включает Premium-интерфейс только в этом клиенте. Серверный статус аккаунта не меняется."));
             rows.add(Row.check("Отключить рекламу", "general_disable_ads", "Скрывает рекламные сообщения, загружаемые клиентом."));
+            rows.add(Row.nav("Иконка приложения", "Шесть фирменных вариантов Anigram", "icons", R.drawable.msg_palette));
             rows.add(Row.info("Локальный Premium не предоставляет серверные преимущества Telegram и не меняет подписку аккаунта."));
         } else if ("admin".equals(screen)) {
             rows.add(Row.header("УПРАВЛЕНИЕ"));
@@ -187,6 +188,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             else if ("server".equals(row.target)) presentFragment(new AnigramCustomizationActivity());
             else if ("admin".equals(row.target) && isOwner()) presentFragment(new AnigramAdminActivity());
             else if ("support".equals(row.target)) presentFragment(new AnigramSupportActivity());
+            else if ("icons".equals(row.target)) showIconPicker();
             else if ("link_channel".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("anigram_official", this, 0);
             else if ("link_chat".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("anigramchat", this, 0);
             else if ("link_releases".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("AnigramReleases", this, 0);
@@ -206,6 +208,21 @@ public class AnigramSettingsActivity extends BaseFragment {
         }
     }
 
+
+    private void showIconPicker() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        LauncherIconController.LauncherIcon[] icons = LauncherIconController.LauncherIcon.values();
+        String[] labels = {"Основная", "Классика", "Океан", "Premium", "Турбо", "Ночь"};
+        new android.app.AlertDialog.Builder(context)
+                .setTitle("Иконка приложения")
+                .setItems(labels, (dialog, which) -> {
+                    if (which >= 0 && which < icons.length) {
+                        LauncherIconController.setIcon(icons[which]);
+                        Toast.makeText(context, "Иконка Anigram изменена", Toast.LENGTH_SHORT).show();
+                    }
+                }).show();
+    }
 
     private void showSpyExceptions() {
         Context context = getParentActivity();
