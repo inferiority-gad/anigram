@@ -1,5 +1,9 @@
 name: Build Anigram
-on: workflow_dispatch
+on:
+  push:
+    branches:
+      - feature/anigram-settings-ghostmode
+  workflow_dispatch:
 concurrency:
   group: anigram-android-${{ github.ref }}
   cancel-in-progress: true
