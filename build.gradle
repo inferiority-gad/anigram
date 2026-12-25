@@ -34,3 +34,15 @@ subprojects {
         }
     }
 }
+
+// The standalone app variant consumes Android library modules. Give libraries
+// without a dedicated standalone build type a release fallback (notably jlatexmath).
+subprojects {
+    plugins.withId('com.android.library') {
+        android {
+            buildTypes {
+                maybeCreate('standalone').matchingFallbacks = ['release']
+            }
+        }
+    }
+}
