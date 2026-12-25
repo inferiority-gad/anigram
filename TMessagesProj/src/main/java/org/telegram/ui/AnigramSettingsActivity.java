@@ -108,7 +108,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.header("ЛОКАЛЬНАЯ ИСТОРИЯ"));
             rows.add(Row.check("Сохранять удалённые сообщения", "spy_deleted_messages", "Сохранять локальную копию до обработки удаления."));
             rows.add(Row.check("Сохранять историю правок", "spy_edit_history", "Сохранять предыдущий текст изменённых сообщений."));
-            rows.add(Row.info("Переключатели сохраняются сейчас. Запись и просмотр истории в SQLite подключаются отдельным этапом."));
+            rows.add(Row.info("История удалённых сообщений и предыдущих версий доступна непосредственно в чате."));
         } else {
             rows.add(Row.header("ВНЕШНИЙ ВИД"));
             rows.add(Row.check("Показывать маркер удалённого сообщения", "custom_deleted_marker", "Отображение локального маркера после подключения Spy Mode."));

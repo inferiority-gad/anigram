@@ -1248,6 +1248,7 @@ public class ChatActivity extends BaseFragment implements
 
     public final static int OPTION_VIEW_STATISTICS = 115;
     public final static int OPTION_WELCOME_REVERT = 116;
+    public final static int OPTION_ANIGRAM_EDIT_HISTORY = 117;
 
     private final static int[] allowedNotificationsDuringChatListAnimations = new int[]{
             NotificationCenter.messagesRead,
@@ -20533,6 +20534,7 @@ public class ChatActivity extends BaseFragment implements
             postponedScrollToLastMessageQueryIndex = 0;
         }
         ArrayList<MessageObject> messArr = (ArrayList<MessageObject>) args[2];
+        restoreAnigramDeletedMarkers(dialog_id, messArr);
 
         boolean universalNotify = false;
         HashMap<Integer, MessageObject> oldMessages = null;
@@ -21901,6 +21903,9 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (id == NotificationCenter.updateInterfaces) {
             int updateMask = (Integer) args[0];
+            if ((updateMask & MessagesController.UPDATE_MASK_MESSAGE_TEXT) != 0) {
+                restoreAnigramDeletedMarkers(dialog_id, messages);
+            }
             if ((updateMask & MessagesController.UPDATE_MASK_NAME) != 0 || (updateMask & MessagesController.UPDATE_MASK_CHAT_NAME) != 0 || (updateMask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0) {
                 if (currentChat != null) {
                     TLRPC.Chat chat = getMessagesController().getChat(currentChat.id);
@@ -29914,6 +29919,40 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private void restoreAnigramDeletedMarkers(long targetDialogId, ArrayList<MessageObject> messageObjects) {
+        if (!org.telegram.messenger.AnigramConfig.isEnabled("spy_deleted_messages")
+                || messageObjects == null || messageObjects.isEmpty()) {
+            return;
+        }
+        ArrayList<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < messageObjects.size(); i++) {
+            MessageObject object = messageObjects.get(i);
+            if (object != null && object.getId() > 0 && object.getDialogId() == targetDialogId) {
+                ids.add(object.getId());
+            }
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        getMessagesStorage().getAnigramDeletedMessageIds(targetDialogId, ids, deletedIds -> {
+            if (deletedIds == null || deletedIds.isEmpty()) {
+                return;
+            }
+            boolean changed = false;
+            for (int i = 0; i < messageObjects.size(); i++) {
+                MessageObject object = messageObjects.get(i);
+                if (object != null && object.getDialogId() == targetDialogId
+                        && deletedIds.contains(object.getId()) && !object.deleted) {
+                    object.deleted = true;
+                    changed = true;
+                }
+            }
+            if (changed) {
+                updateVisibleRows();
+            }
+        });
+    }
+
     @Override
     public void finishFragment() {
         super.finishFragment();
@@ -33298,6 +33337,38 @@ public class ChatActivity extends BaseFragment implements
         }
         boolean preserveDim = false;
         switch (option) {
+            case OPTION_ANIGRAM_EDIT_HISTORY: {
+                final MessageObject historyMessage = selectedObject;
+                getMessagesStorage().getAnigramMessageEdits(historyMessage.getDialogId(), historyMessage.getId(), edits -> {
+                    if (getParentActivity() == null) {
+                        return;
+                    }
+                    if (edits == null || edits.isEmpty()) {
+                        new AlertDialog.Builder(getParentActivity(), themeDelegate)
+                                .setTitle("История правок")
+                                .setMessage("Сохранённых предыдущих версий нет.")
+                                .setPositiveButton(LocaleController.getString(R.string.OK), null)
+                                .show();
+                        return;
+                    }
+                    StringBuilder history = new StringBuilder();
+                    for (int i = 0; i < edits.size(); i++) {
+                        MessagesStorage.AnigramMessageEdit edit = edits.get(i);
+                        if (i > 0) {
+                            history.append("\n\n");
+                        }
+                        history.append(LocaleController.formatDateTime(edit.date, false))
+                                .append("\n")
+                                .append(edit.text);
+                    }
+                    new AlertDialog.Builder(getParentActivity(), themeDelegate)
+                            .setTitle("История правок")
+                            .setMessage(history.toString())
+                            .setPositiveButton(LocaleController.getString(R.string.OK), null)
+                            .show();
+                });
+                break;
+            }
             case OPTION_RETRY: {
                 final MessageObject object = selectedObject;
                 final MessageObject.GroupedMessages group = selectedObjectGroup;
@@ -46286,6 +46357,14 @@ public class ChatActivity extends BaseFragment implements
                 options.add(OPTION_DELETE);
                 icons.add(deleteIconRes);
             }
+        }
+
+        if (org.telegram.messenger.AnigramConfig.isEnabled("spy_edit_history")
+                && message != null && message.isEdited() && !message.isEphemeral()
+                && chatMode != MODE_SCHEDULED && chatMode != MODE_WELCOME_MESSAGES) {
+            items.add("История правок");
+            options.add(OPTION_ANIGRAM_EDIT_HISTORY);
+            icons.add(R.drawable.msg_calendar2);
         }
 
         if (showWelcomeMessageRevertOption(primaryMessage)) {

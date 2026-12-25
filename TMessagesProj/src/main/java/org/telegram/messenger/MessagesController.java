@@ -18604,18 +18604,20 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
 
+                long anigramEditDialogId = MessageObject.getDialogId(message);
                 if (isAnigramPrivacyEnabled("spy_edit_history")) {
+                    int editDate = message.edit_date != 0 ? message.edit_date : message.date;
                     MessageObject previousMessage = dialogMessagesByIds.get(message.id);
                     if (previousMessage != null && previousMessage.messageOwner != null) {
                         String previousText = previousMessage.messageOwner.message;
                         if (previousText != null && !previousText.equals(message.message)) {
-                            getMessagesStorage().saveAnigramMessageEdit(message.dialog_id, message.id, previousText, message.edit_date);
+                            getMessagesStorage().saveAnigramMessageEdit(anigramEditDialogId, message.id, previousText, editDate);
                         }
+                    } else {
+                        getMessagesStorage().saveAnigramMessageEditFromDatabase(anigramEditDialogId, message.id, message.message, editDate);
                     }
                 }
                 ImageLoader.saveMessageThumbs(message);
-
-                MessageObject.getDialogId(message);
                 if (baseUpdate instanceof TL_update.TL_updateNewChannelMessage && message.reply_to != null && !(message.action instanceof TLRPC.TL_messageActionPinMessage)) {
                     if (channelReplies == null) {
                         channelReplies = new LongSparseArray<>();
@@ -21125,7 +21127,12 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (arrayList == null) {
                         continue;
                     }
-                    getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, arrayList, -dialogId, false);
+                    boolean keepInSpyMode = AnigramConfig.isEnabled("spy_deleted_messages");
+                    if (!keepInSpyMode) {
+                        getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, arrayList, -dialogId, false);
+                    } else {
+                        updateMask |= UPDATE_MASK_ALL;
+                    }
                     if (dialogId == 0) {
                         for (int b = 0, size2 = arrayList.size(); b < size2; b++) {
                             Integer id = arrayList.get(b);
@@ -21242,10 +21249,27 @@ public class MessagesController extends BaseController implements NotificationCe
             for (int a = 0, size = deletedMessages.size(); a < size; a++) {
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
-                getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                    ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
-                    getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
-                });
+                if (AnigramConfig.isEnabled("spy_deleted_messages")) {
+                    getMessagesStorage().markAnigramMessagesAsDeleted(key, arrayList);
+                    final long deletedDialogId = key;
+                    final ArrayList<Integer> deletedIds = new ArrayList<>(arrayList);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        markDialogMessageAsDeleted(deletedDialogId, deletedIds);
+                        for (int i = 0; i < deletedIds.size(); i++) {
+                            MessageObject deletedObject = dialogMessagesByIds.get(deletedIds.get(i));
+                            if (deletedObject != null && !deletedObject.isOut()
+                                    && (deletedDialogId == 0 || deletedObject.getDialogId() == deletedDialogId)) {
+                                deletedObject.deleted = true;
+                            }
+                        }
+                        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_MESSAGE_TEXT);
+                    });
+                } else {
+                    getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                        ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
+                        getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
+                    });
+                }
             }
         }
         if (deletedQuickReplyMessages != null) {
