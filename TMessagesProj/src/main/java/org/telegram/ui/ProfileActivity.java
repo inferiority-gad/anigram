@@ -2567,7 +2567,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else if (id == ANIGRAM_RESET_PROFILE_BACKGROUND) {
                     File bg = new File(ApplicationLoader.getFilesDirFixed(), "anigram_profile_bg.jpg");
                     if (bg.exists() && !bg.delete()) {
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Не удалось удалить фон").show();
+                        BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.contact_check, "Не удалось удалить фон").show();
                         return;
                     }
                     AnigramConfig.clearString("profile_bg_path");
@@ -2576,7 +2576,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (avatarContainer != null) avatarContainer.invalidate();
                     if (listView != null) listView.invalidate();
                     createActionBarMenu(true);
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Стандартная шапка восстановлена").show();
+                    BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.contact_check, "Стандартная шапка восстановлена").show();
                 } else if (id == block_contact) {
                     onBlockContactClicked(false);
                 } else if (id == add_contact) {
