@@ -80,8 +80,9 @@ public class AnigramSettingsActivity extends BaseFragment {
     @Override
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
-        actionBar.setAllowOverlayTitle(true);
-        actionBar.setTitle(title());
+        actionBar.setAllowOverlayTitle(false);
+        actionBar.setTitle("");
+        actionBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
         });
@@ -113,7 +114,7 @@ public class AnigramSettingsActivity extends BaseFragment {
         ArrayList<Row> rows = new ArrayList<>();
         if ("main".equals(screen)) {
             rows.add(Row.hero());
-            rows.add(Row.header("Функции"));
+            rows.add(Row.header("Категории"));
             rows.add(Row.nav("Режим Призрака", "Ghost Mode · приватность", "ghost", R.drawable.ghost));
             rows.add(Row.nav("Шпион", "Spy Mode · локальная история", "spy", R.drawable.msg_edit));
             rows.add(Row.nav("Кастомизация", "Внешний вид Anigram", "custom", R.drawable.msg_palette));
@@ -131,11 +132,11 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.header("Ссылки"));
             rows.add(Row.nav("Канал", "@anigram_official", "link_channel", R.drawable.msg_bot));
             rows.add(Row.nav("Чат", "@anigramchat", "link_chat", R.drawable.msg_bot));
-            rows.add(Row.nav("Релизы (APK)", "@AnigramReleases", "link_releases", R.drawable.msg_bot));
+            rows.add(Row.nav("Релизы", "@AnigramReleases", "link_releases", R.drawable.msg_bot));
         } else if ("ghost".equals(screen)) {
             rows.add(Row.header("РЕЖИМ ПРИЗРАКА"));
             rows.add(Row.check("Режим призрака 5/5", "ghost_mode_enabled", "Нажми, чтобы раскрыть или скрыть параметры."));
-            if (enabled(context, "ghost_mode_enabled")) {
+            if (preferences(context).getBoolean("ghost_expanded", true)) {
                 rows.add(Row.check("Не читать сообщения", "ghost_no_read", "Блокирует отправку запросов отметки прочтения."));
                 rows.add(Row.check("Не читать сторис", "ghost_no_stories", "Не отправляет подтверждение просмотра историй."));
                 rows.add(Row.check("Не отправлять онлайн", "ghost_no_online", "Ограничивает отправку статуса online."));
@@ -200,6 +201,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             boolean next = !prefs.getBoolean(row.key, false);
             prefs.edit().putBoolean(row.key, next).apply();
             if ("ghost_mode_enabled".equals(row.key)) {
+                preferences(getParentActivity()).edit().putBoolean("ghost_expanded", true).apply();
                 adapter.items.clear();
                 adapter.items.addAll(rows(getParentActivity()));
                 adapter.notifyDataSetChanged();
@@ -384,14 +386,18 @@ public class AnigramSettingsActivity extends BaseFragment {
                 name.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
                 name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
                 name.setGravity(Gravity.CENTER);
-                hero.addView(name, new LinearLayout.LayoutParams(-1, -2));
+                name.setMaxLines(1);
+                name.setIncludeFontPadding(false);
+                hero.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
                 TextView version = new TextView(context);
                 version.setText("Anigram for Android • v1.0");
                 version.setTextSize(13);
                 version.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
                 version.setGravity(Gravity.CENTER);
-                LinearLayout.LayoutParams versionParams = new LinearLayout.LayoutParams(-1, -2);
+                version.setMaxLines(1);
+                version.setIncludeFontPadding(false);
+                LinearLayout.LayoutParams versionParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 versionParams.topMargin = AndroidUtilities.dp(4);
                 hero.addView(version, versionParams);
                 view = hero;

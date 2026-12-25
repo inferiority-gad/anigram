@@ -681,7 +681,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(24, 0xFF09070F, 0xFF5125A8, R.drawable.anigram_logo, "Настройки Anigram", "Персонализация и оформление"));
+        items.add(SettingCell.Factory.of(24, 0xFF09070F, 0xFF5125A8, R.drawable.anigram_settings_icon, "Настройки Anigram", "Персонализация и оформление"));
         if (accountNumbers.size() > 0) {
             items.add(UItem.asHeader(getString(R.string.SettingsAccounts)));
             for (int i = 0; i < accountNumbers.size(); ++i) {

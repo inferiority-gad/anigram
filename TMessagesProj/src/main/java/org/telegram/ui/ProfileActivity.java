@@ -5511,6 +5511,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.addView(anigramProfileBackground, 0, new FrameLayout.LayoutParams(-1, -1));
         View anigramGradient = new View(context);
         anigramGradient.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x55000000, 0xDD000000}));
+        anigramGradient.setVisibility(TextUtils.isEmpty(AnigramConfig.getString("profile_bg_path", "")) ? View.GONE : View.VISIBLE);
         avatarContainer2.addView(anigramGradient, 1, new FrameLayout.LayoutParams(-1, -1));
         applyAnigramProfileBackground();
         avatarContainer2.addView(avatarsViewPager);
@@ -5596,6 +5597,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 nameTextView[a].setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             }
             nameTextView[a].setFocusable(a == 0);
+            if (a == 1) nameTextView[a].setOnClickListener(v -> {
+                long badgePeerId = userId != 0 ? userId : -chatId;
+                String badgeCode = org.telegram.messenger.AnigramBadgeController.getBadgeCode(getContext(), badgePeerId);
+                if (badgeCode == null || "none".equals(badgeCode)) return;
+                String badgeText;
+                if ("developer".equals(badgeCode)) badgeText = "Этот пользователь является главным разработчиком Anigram.";
+                else if ("official".equals(badgeCode)) badgeText = DialogObject.getName(badgePeerId) + " является официальным ресурсом Anigram.";
+                else if ("tester".equals(badgeCode)) badgeText = "Этот пользователь является официальным тестировщиком Anigram.";
+                else badgeText = "Этот пользователь поддержал разработку Anigram.";
+                BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.drawable.anigram_settings_icon, badgeText).show();
+            });
             nameTextView[a].setEllipsizeByGradient(true);
             if (a == 1) {
                 nameTextView[a].addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {

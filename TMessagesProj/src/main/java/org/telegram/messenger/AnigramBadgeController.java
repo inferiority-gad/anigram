@@ -97,6 +97,16 @@ public final class AnigramBadgeController {
         }
     }
 
+    public static String getBadgeCode(Context context, long peerId) {
+        if (peerId == 0) return null;
+        String builtin = builtInBadge(peerId);
+        if (builtin != null) return builtin;
+        String code = CACHE.get(peerId);
+        if (code == null && context != null) code = context.getSharedPreferences("anigram_badges", Context.MODE_PRIVATE).getString(String.valueOf(peerId), null);
+        if (code == null) load(context == null ? null : context.getApplicationContext(), peerId, null);
+        return code;
+    }
+
     public static CharSequence decorate(Context context, long peerId, CharSequence name, Runnable changed) {
         if (peerId == 0 || name == null) return name;
         resolveOfficialUsernames(changed);
@@ -113,7 +123,7 @@ public final class AnigramBadgeController {
             return name;
         }
         try {
-            Drawable icon = context.getDrawable("supporter".equals(code) ? R.drawable.anigram_badge_supporter : R.drawable.anigram_badge);
+            Drawable icon = new AnigramBadgeDrawable("supporter".equals(code) ? 3 : "tester".equals(code) ? 2 : "official".equals(code) ? 1 : 0);
             if (icon == null) return name;
             icon = icon.mutate();
             int size = AndroidUtilities.dp(16);
@@ -153,7 +163,7 @@ public final class AnigramBadgeController {
                         JSONObject item = badges.optJSONObject(i);
                         if (item != null && String.valueOf(peerId).equals(item.optString("peer_id"))) {
                             String candidate = item.optString("badge_code");
-                            if (selected == null || "developer".equals(candidate) || "official".equals(candidate) || "supporter".equals(candidate)) selected = candidate;
+                            if (selected == null || "developer".equals(candidate) || "official".equals(candidate) || "tester".equals(candidate) || "supporter".equals(candidate)) selected = candidate;
                         }
                     }
                 }

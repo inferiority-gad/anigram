@@ -92,6 +92,7 @@ public class AnigramAdminActivity extends BaseFragment {
 
     private String badgeLabel(){
         if("official".equals(selectedBadge))return "Официальный • official";
+        if("tester".equals(selectedBadge))return "Тестировщик • tester";
         if("supporter".equals(selectedBadge))return "Саппортер • supporter";
         return "Разработчик • developer";
     }
@@ -117,9 +118,9 @@ public class AnigramAdminActivity extends BaseFragment {
     }
 
     private void showBadgePicker(){
-        String[] labels={"Разработчик • developer","Официальный • official","Саппортер • supporter"};
-        String[] codes={"developer","official","supporter"};
-        int selected="official".equals(selectedBadge)?1:"supporter".equals(selectedBadge)?2:0;
+        String[] labels={"Разработчик • developer","Официальный • official","Тестировщик • tester","Саппортер • supporter"};
+        String[] codes={"developer","official","tester","supporter"};
+        int selected="official".equals(selectedBadge)?1:"tester".equals(selectedBadge)?2:"supporter".equals(selectedBadge)?3:0;
         new android.app.AlertDialog.Builder(getParentActivity()).setTitle("Тип значка").setSingleChoiceItems(labels,selected,(d,w)->{selectedBadge=codes[w];d.dismiss();rebuildRows("—","—");}).setNegativeButton("Отмена",null).show();
     }
 
