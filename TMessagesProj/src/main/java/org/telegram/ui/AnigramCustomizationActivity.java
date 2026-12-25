@@ -180,9 +180,11 @@ public class AnigramCustomizationActivity extends BaseFragment {
                     JSONObject poll = apiRequest("/auth/poll?code=" + code, "GET", null);
                     if (poll.optBoolean("ok") && poll.has("token")) {
                         String token = poll.getString("token");
+                        JSONObject account = apiRequest("/profile/me", "GET", null, token);
+                        String telegramId = account.getJSONObject("profile").getString("telegram_id");
                         prefs.edit().putString(SESSION_TOKEN, token).apply();
                         AndroidUtilities.runOnUIThread(() ->
-                                Toast.makeText(context, "Anigram подключён. Сессия сохранена.", Toast.LENGTH_LONG).show());
+                                Toast.makeText(context, "Anigram подключён · Telegram ID " + telegramId, Toast.LENGTH_LONG).show());
                         return;
                     }
                 }
@@ -201,12 +203,17 @@ public class AnigramCustomizationActivity extends BaseFragment {
     }
 
     private JSONObject apiRequest(String path, String method, JSONObject body) throws Exception {
+        return apiRequest(path, method, body, null);
+    }
+
+    private JSONObject apiRequest(String path, String method, JSONObject body, String sessionToken) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(API_BASE + path).openConnection();
         connection.setRequestMethod(method);
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(20000);
         connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY);
         connection.setRequestProperty("Accept", "application/json");
+        if (sessionToken != null) connection.setRequestProperty("Authorization", "Bearer " + sessionToken);
         if (body != null) {
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
