@@ -94,6 +94,12 @@ Before implementation:
 - Update this file in each stage commit.
 
 
+## Follow-up fixes — 2026-12-26
+
+- Removed a duplicate `Открыть историю` navigation row from the Spy Mode settings list. The history viewer is now listed once.
+- This is a small UI correction only; it does not complete the profile redesign, sakura/custom background, remaining chat/settings polish, or on-device verification.
+- Current next priority remains the approved profile screen while preserving Telegram's native media tabs and account data.
+
 ## Final task audit — 2026-12-26
 
 Requested stages and verified state at audit:
