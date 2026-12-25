@@ -64,6 +64,12 @@ Stage 2 acceptance:
 - Support Tonkeeper entry has a blue rounded icon tile and opens the existing transfer flow.
 - Keep the minimum Android SDK unchanged.
 
+## Ghost Mode — verified code paths
+
+- Exposed two real controls backed by existing request guards in MessagesController: suppress outgoing typing/uploading status requests and suppress read-history requests.
+- Online-status hiding and story-view stealth are not implemented and remain unavailable; no fake switches are shown.
+- Runtime/device verification is still required, including ensuring unread-state behavior is acceptable.
+
 ## Stage 3 — plugin engine
 
 Status: **not started**.

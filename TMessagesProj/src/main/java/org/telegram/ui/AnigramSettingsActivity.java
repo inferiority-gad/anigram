@@ -159,8 +159,10 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.nav("Чат", "@anigramchat", "link_chat", R.drawable.msg_bot));
             rows.add(Row.nav("Релизы", "@AnigramReleases", "link_releases", R.drawable.msg_bot));
         } else if ("ghost".equals(screen)) {
-            rows.add(Row.header("РЕЖИМ ПРИЗРАКА"));
-            rows.add(Row.info("Переключатели Ghost Mode временно скрыты: их сетевые обработчики ещё не подтверждены. Локальное сохранение настройки не меняет поведение Telegram."));
+            rows.add(Row.header("ПРИВАТНОСТЬ"));
+            rows.add(Row.check("Не отправлять статус «печатает…»", "ghost_no_typing", "Блокирует исходящие запросы typing/uploading для обычных чатов."));
+            rows.add(Row.check("Не отправлять отметку о прочтении", "ghost_no_read", "Не отправляет запросы подтверждения прочтения; сообщения могут оставаться непрочитанными."));
+            rows.add(Row.info("Скрытие статуса «в сети» и просмотр историй без отметки здесь пока не реализованы — эти параметры не показываются."));
         } else if ("general".equals(screen)) {
             rows.add(Row.header("ОСНОВНЫЕ НАСТРОЙКИ"));
             rows.add(Row.check("Локальный Telegram Premium", "general_local_premium", "Локально включает Premium-интерфейс только в этом клиенте. Серверный статус аккаунта не меняется."));
