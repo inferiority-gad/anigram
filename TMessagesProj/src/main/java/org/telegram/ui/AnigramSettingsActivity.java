@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -82,7 +83,7 @@ public class AnigramSettingsActivity extends BaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(false);
         actionBar.setTitle("");
-        actionBar.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        actionBar.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefault));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
         });
@@ -135,24 +136,11 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.nav("Релизы", "@AnigramReleases", "link_releases", R.drawable.msg_bot));
         } else if ("ghost".equals(screen)) {
             rows.add(Row.header("РЕЖИМ ПРИЗРАКА"));
-            rows.add(Row.check("Режим призрака 5/5", "ghost_mode_enabled", "Нажми, чтобы раскрыть или скрыть параметры."));
-            if (preferences(context).getBoolean("ghost_expanded", true)) {
-                rows.add(Row.check("Не читать сообщения", "ghost_no_read", "Блокирует отправку запросов отметки прочтения."));
-                rows.add(Row.check("Не читать сторис", "ghost_no_stories", "Не отправляет подтверждение просмотра историй."));
-                rows.add(Row.check("Не отправлять онлайн", "ghost_no_online", "Ограничивает отправку статуса online."));
-                rows.add(Row.check("Не отправлять статус «печатает»", "ghost_no_typing", "Не отправляет действия набора текста."));
-                rows.add(Row.check("Не показывать просмотр", "ghost_no_views", "Скрывает доступные клиенту отметки просмотра."));
-                rows.add(Row.check("Читать при действиях", "ghost_read_on_action", "Разрешать отметку прочтения при отправке собственного сообщения."));
-                rows.add(Row.check("Использовать отложку", "ghost_use_delay", "Локальная настройка отложенной отправки."));
-                rows.add(Row.check("Отправлять без звука", "ghost_send_silent", "Предлагать отправку сообщений без звукового уведомления."));
-                rows.add(Row.check("Предлагать призрака для сторис", "ghost_story_suggestion", "Показывать подсказку режима приватности для историй."));
-            }
-            rows.add(Row.info("Это локальные переключатели. Работа каждого пункта зависит от сетевого обработчика приложения и ограничений Telegram."));
+            rows.add(Row.info("Переключатели Ghost Mode временно скрыты: их сетевые обработчики ещё не подтверждены. Локальное сохранение настройки не меняет поведение Telegram."));
         } else if ("general".equals(screen)) {
             rows.add(Row.header("ОСНОВНЫЕ НАСТРОЙКИ"));
             rows.add(Row.check("Локальный Telegram Premium", "general_local_premium", "Локально включает Premium-интерфейс только в этом клиенте. Серверный статус аккаунта не меняется."));
             rows.add(Row.check("Отключить рекламу", "general_disable_ads", "Скрывает рекламные сообщения, загружаемые клиентом."));
-            rows.add(Row.nav("Иконка приложения", "Шесть фирменных вариантов Anigram", "icons", R.drawable.msg_palette));
             rows.add(Row.info("Локальный Premium не предоставляет серверные преимущества Telegram и не меняет подписку аккаунта."));
         } else if ("admin".equals(screen)) {
             rows.add(Row.header("УПРАВЛЕНИЕ"));
@@ -190,7 +178,6 @@ public class AnigramSettingsActivity extends BaseFragment {
             else if ("server".equals(row.target)) presentFragment(new AnigramCustomizationActivity());
             else if ("admin".equals(row.target) && isOwner()) presentFragment(new AnigramAdminActivity());
             else if ("support".equals(row.target)) presentFragment(new AnigramSupportActivity());
-            else if ("icons".equals(row.target)) showIconPicker();
             else if ("link_channel".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("anigram_official", this, 0);
             else if ("link_chat".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("anigramchat", this, 0);
             else if ("link_releases".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("AnigramReleases", this, 0);
@@ -211,21 +198,6 @@ public class AnigramSettingsActivity extends BaseFragment {
         }
     }
 
-
-    private void showIconPicker() {
-        Context context = getParentActivity();
-        if (context == null) return;
-        LauncherIconController.LauncherIcon[] icons = LauncherIconController.LauncherIcon.values();
-        String[] labels = {"Основная", "Классика", "Океан", "Premium", "Турбо", "Ночь"};
-        new android.app.AlertDialog.Builder(context)
-                .setTitle("Иконка приложения")
-                .setItems(labels, (dialog, which) -> {
-                    if (which >= 0 && which < icons.length) {
-                        LauncherIconController.setIcon(icons[which]);
-                        Toast.makeText(context, "Иконка Anigram изменена", Toast.LENGTH_SHORT).show();
-                    }
-                }).show();
-    }
 
     private void showSpyExceptions() {
         Context context = getParentActivity();
@@ -420,6 +392,36 @@ public class AnigramSettingsActivity extends BaseFragment {
                 box.addView(seek, new LinearLayout.LayoutParams(-1, -2));
                 box.setTag(new Object[]{label, seek});
                 view = box;
+            } else if (type == NAV) {
+                LinearLayout item = new LinearLayout(context);
+                item.setGravity(Gravity.CENTER_VERTICAL);
+                item.setOrientation(LinearLayout.HORIZONTAL);
+                item.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(10), AndroidUtilities.dp(18), AndroidUtilities.dp(10));
+                FrameLayout iconBox = new FrameLayout(context);
+                GradientDrawable tile = new GradientDrawable();
+                tile.setColor(0xFF8654E8);
+                tile.setCornerRadius(AndroidUtilities.dp(12));
+                iconBox.setBackground(tile);
+                ImageView icon = new ImageView(context);
+                icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                icon.setColorFilter(android.graphics.Color.WHITE);
+                iconBox.addView(icon, new FrameLayout.LayoutParams(AndroidUtilities.dp(24), AndroidUtilities.dp(24), Gravity.CENTER));
+                item.addView(iconBox, new LinearLayout.LayoutParams(AndroidUtilities.dp(42), AndroidUtilities.dp(42)));
+                LinearLayout texts = new LinearLayout(context);
+                texts.setOrientation(LinearLayout.VERTICAL);
+                texts.setPadding(AndroidUtilities.dp(14), 0, 0, 0);
+                TextView title = new TextView(context);
+                title.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                title.setTextSize(16);
+                title.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+                texts.addView(title, new LinearLayout.LayoutParams(-1, -2));
+                TextView detail = new TextView(context);
+                detail.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+                detail.setTextSize(13);
+                texts.addView(detail, new LinearLayout.LayoutParams(-1, -2));
+                item.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+                item.setTag(new Object[]{iconBox, icon, title, detail});
+                view = item;
             } else {
                 view = new TextCell(context);
             }
@@ -433,6 +435,21 @@ public class AnigramSettingsActivity extends BaseFragment {
                 ((HeaderCell) view).setText(row.title);
             } else if (view instanceof TextInfoPrivacyCell) {
                 ((TextInfoPrivacyCell) view).setText(row.title);
+            } else if (row.type == NAV && view instanceof LinearLayout) {
+                Object[] parts = (Object[]) view.getTag();
+                FrameLayout iconBox = (FrameLayout) parts[0];
+                ImageView icon = (ImageView) parts[1];
+                TextView title = (TextView) parts[2];
+                TextView detail = (TextView) parts[3];
+                title.setText(row.title);
+                detail.setText(row.detail == null ? "" : row.detail);
+                icon.setImageResource(row.icon);
+                int tileColor = "ghost".equals(row.target) ? 0xFF22252B : "spy".equals(row.target) ? 0xFF26A69A : "custom".equals(row.target) ? 0xFFE65B9A : "general".equals(row.target) ? 0xFF7B61D1 : "support".equals(row.target) ? 0xFF0098EA : "server".equals(row.target) ? 0xFF3978D8 : 0xFF8654E8;
+                GradientDrawable tile = new GradientDrawable();
+                tile.setColor(tileColor);
+                tile.setCornerRadius(AndroidUtilities.dp(12));
+                iconBox.setBackground(tile);
+                view.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), 0));
             } else if (view instanceof TextCell) {
                 TextCell cell = (TextCell) view;
                 if ("server".equals(row.target) || (row.target != null && (row.target.startsWith("link_") || row.target.startsWith("spy_")))) {

@@ -2,7 +2,7 @@
 
 Repository: `inferiority-gad/anigram`
 Branch: `feature/anigram-settings-ghostmode`
-Last recorded head: `3f873f47cfb2984b493dd44ee5bb66f81b658d63`
+Last recorded head: `STAGE2_COMMIT`
 
 ## Stage 1 — badges and crash diagnostics
 
@@ -16,7 +16,15 @@ Status: **code committed; CI build passed; device verification pending**.
 
 ## Stage 2 — Anigram UI and cleanup
 
-Status: **not started**.
+Status: **implementation pushed; CI verification pending; device verification pending**.
+
+- Main Anigram settings action bar now uses the active theme instead of transparent black.
+- Main category rows now use colored rounded icon tiles and title/subtitle layout.
+- Removed the app-icon picker entry and dialog implementation.
+- Removed custom profile-background menu, image view, picker result handler, file loader, and reset action from `ProfileActivity`.
+- Removed unverified Ghost Mode switches from the visible UI rather than presenting local preference writes as working privacy controls.
+- Tonkeeper now appears in a blue rounded-square tile; the raw wallet address is no longer printed in the support explanation. The existing payment deep link still targets the configured wallet.
+- Runtime behavior in light/dark/AMOLED themes and on-device layout are not yet verified.
 
 Audit findings on current branch:
 - `AnigramSettingsActivity.java` still has the old icon picker row and `showIconPicker()`; remove both.
