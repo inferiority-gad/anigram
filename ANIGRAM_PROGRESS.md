@@ -2,7 +2,7 @@
 
 Repository: `inferiority-gad/anigram`
 Branch: `feature/anigram-settings-ghostmode`
-Last recorded head: `STAGE2_COMMIT`
+Last recorded head: `f8402ac048917b89bbd11734f0cf0a3994f082e5`
 
 ## Stage 1 — badges and crash diagnostics
 
@@ -16,10 +16,11 @@ Status: **code committed; CI build passed; device verification pending**.
 
 ## Stage 2 — Anigram UI and cleanup
 
-Status: **implementation pushed; CI verification pending; device verification pending**.
+Status: **implementation pushed in `f8402ac` and follow-up `14c4744`; CI is still running at checkout; device verification pending**.
 
 - Main Anigram settings action bar now uses the active theme instead of transparent black.
 - Main category rows now use colored rounded icon tiles and title/subtitle layout.
+- `ProfileActivity` retains its normal image-updater result callback after the custom-background picker was removed.
 - Removed the app-icon picker entry and dialog implementation.
 - Removed custom profile-background menu, image view, picker result handler, file loader, and reset action from `ProfileActivity`.
 - Removed unverified Ghost Mode switches from the visible UI rather than presenting local preference writes as working privacy controls.
