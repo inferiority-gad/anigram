@@ -181,7 +181,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.nav("Открыть историю", "Удалённые сообщения и предыдущие версии · до 200 записей", "spy_history", R.drawable.msg_search));
             rows.add(Row.check("Сохранять историю правок", "spy_edit_history", "Сохранять предыдущий текст изменённых сообщений."));
             rows.add(Row.info("Сохраняются только версии сообщений, которые приложение успело получить."));
-            rows.add(Row.nav("Открыть историю", "Удалённые сообщения и предыдущие версии · до 200 записей", "spy_history", R.drawable.msg_search));
+
             rows.add(Row.nav("Управление исключениями", "Добавить ID или выбрать чат", "spy_exceptions", R.drawable.msg_settings));
             rows.add(Row.nav("Экспорт базы данных", "Downloads/anigram_spy.db", "spy_export", R.drawable.msg_settings));
             rows.add(Row.info("Сохраняются только события и версии сообщений, которые приложение успело получить. Вложения, история чтения и история онлайн пока не поддерживаются."));
