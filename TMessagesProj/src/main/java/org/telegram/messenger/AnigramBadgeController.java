@@ -134,7 +134,7 @@ public final class AnigramBadgeController {
             Drawable icon = new org.telegram.ui.Components.AnigramBadgeDrawable("supporter".equals(code) ? org.telegram.ui.Components.AnigramBadgeDrawable.SUPPORTER : "tester".equals(code) ? org.telegram.ui.Components.AnigramBadgeDrawable.TESTER : "official".equals(code) ? org.telegram.ui.Components.AnigramBadgeDrawable.OFFICIAL : org.telegram.ui.Components.AnigramBadgeDrawable.DEVELOPER, AndroidUtilities.dp(18));
             if (icon == null) return name;
             icon = icon.mutate();
-            int size = AndroidUtilities.dp(16);
+            int size = AndroidUtilities.dp(18);
             icon.setBounds(0, 0, size, size);
             SpannableStringBuilder out = new SpannableStringBuilder(name);
             int start = out.length();

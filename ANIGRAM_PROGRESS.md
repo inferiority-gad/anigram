@@ -25,7 +25,7 @@ Status: **badge pipeline fixes committed; Supabase Edge Function v17 deployed; A
 - Removed “Удалить аккаунт” from the Anigram support/settings screen.
 - Main dialogs title overlay substitutes “Anigram” when the app title arrives as literal “Telegram”; service-chat titles are not changed.
 - AppName in the default, Russian and Ukrainian string resources is already `Anigram`.
-- Added the supplied animated `Components.AnigramBadgeDrawable` and routed profile and chat-list badge rendering through it (24dp profile bulletin, 18dp chat-list span).
+- The Components.AnigramBadgeDrawable is the active Anigram badge renderer. Profile bulletin uses a 24dp drawable with 32dp bulletin bounds. Chat-list spans now use matching 18dp drawable bounds (corrected in the 2026-12-26 badge-size commit). The older messenger.AnigramBadgeDrawable source remains present but has no confirmed call site; do not delete until a full reference scan is available.
 - Badge lookup now preserves existing cache on HTTP/auth/network failures instead of permanently caching `none`; a successful empty lookup still caches `none`.
 - Fixed the Supabase `/badges/lookup` peer-ID filter: the previous double-escaped regex rejected ordinary numeric Telegram IDs, so assigned badges were never returned by lookup.
 - Deployed the matching `anigram-api` Edge Function to the Anigram Supabase project as version 17; the live function now contains the corrected numeric-ID regex, `tester` allowlist, resolved target ID response and audit error handling.
@@ -77,7 +77,21 @@ Before implementation:
 
 ## Build and reporting rules
 
-- Every completed stage must have a pushed commit and a green GitHub Actions build. The Android workflow currently uses `workflow_dispatch` only; repository pushes do not start it automatically.
+- Every completed stage must have a pushed commit and a green GitHub Actions build. .github/workflows/android.yml is configured for pushes to this branch and manual workflow_dispatch. Confirm the run for the exact stage SHA before calling it green.
 - Report CI success separately from on-device verification.
 - Do not mark a feature as working unless its runtime behavior was tested.
 - Update this file in each stage commit.
+
+
+## Final task audit — 2026-12-26
+
+Requested stages and verified state at audit:
+- Badge drawable: org.telegram.ui.Components.AnigramBadgeDrawable already exists and is referenced by the profile bulletin and badge controller. The controller previously created an 18dp drawable but constrained its chat-list ImageSpan to 16dp; this stage changes the span bounds to 18dp and invalidates after alpha changes. Profile bulletin uses 24dp intrinsic size and 32dp display bounds. Owner Panel/server issuance code exists; crash-free tap and issuance still require device/server verification.
+- Main dialogs title: DialogsActivity explicitly sets Anigram for the primary dialogs page and title overlay. Other selector/search/folder screens intentionally retain contextual titles; verify only the main chats header on device.
+- Ghost Mode: current settings source explicitly says its switches are hidden because server/network handlers are not confirmed. Do not re-enable local-only switches as working privacy controls. Read, typing, online, and story stealth remain unverified/not exposed.
+- Spy Mode: current UI exposes local deleted/edit history preferences, but the full message lifecycle interception, retention, and in-chat history viewer have not been verified. Treat as unverified until traced and tested.
+- UI: settings/support screens have partial Anigram styling; profile redesign and matching chat-list/theme work are incomplete. Native profile media tabs must remain intact. Sakura background/custom selection is not currently verified.
+- TON: support screen contains a payment deep link and Owner Panel contains a TON transaction review flow. No independent server-side chain confirmation or automatic supporter grant has been verified from this source audit. Do not label payment verification complete.
+- exteraGram plugins: engine is not implemented. Stage 3 remains not started; no plugin install/execute controls should be exposed. Preserve source licenses and isolate third-party code before any future enablement.
+- Mockup: visual reference is available in the conversation, but design/mockup.png has not yet been committed.
+- Build: run 51854091083 is still the previous workflow run for SHA bebbd204aa282c8eee2e103442d3e4c6bbf5f4f5; its Gradle Build step was observed in progress. No green build or APK is verified at this audit.

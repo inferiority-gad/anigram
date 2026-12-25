@@ -116,6 +116,7 @@ public class AnigramBadgeDrawable extends Drawable {
         letter.setAlpha(alpha);
         spark.setAlpha(alpha);
         shine.setAlpha(alpha);
+        invalidateSelf();
     }
 
     @Override
