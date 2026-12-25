@@ -140,7 +140,6 @@ public class AnigramSettingsActivity extends BaseFragment {
             else if (view instanceof TextCheckCell) {
                 TextCheckCell cell=(TextCheckCell)view;
                 cell.setTextAndCheck(row.title, enabled(context,row.key), true);
-                cell.setOnClickListener(v -> onRowClick(position));
                 cell.setEnabled(true);
             }
         }
