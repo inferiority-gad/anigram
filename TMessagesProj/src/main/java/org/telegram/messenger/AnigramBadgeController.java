@@ -97,6 +97,14 @@ public final class AnigramBadgeController {
         }
     }
 
+    public static void clearCachedBadge(Context context, long peerId) {
+        if (peerId == 0 || context == null) return;
+        CACHE.remove(peerId);
+        LOADING.remove(peerId);
+        context.getSharedPreferences("anigram_badges", Context.MODE_PRIVATE).edit().remove(String.valueOf(peerId)).apply();
+        load(context.getApplicationContext(), peerId, null);
+    }
+
     public static String getBadgeCode(Context context, long peerId) {
         if (peerId == 0) return null;
         String builtin = builtInBadge(peerId);

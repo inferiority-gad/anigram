@@ -116,10 +116,6 @@ public class AnigramSupportActivity extends BaseFragment {
                     context.getSharedPreferences("anigram_config", Context.MODE_PRIVATE).edit().clear().apply();
                     Toast.makeText(context, "Настройки сброшены", Toast.LENGTH_SHORT).show();
                 }).show());
-        TextCell delete = new TextCell(context);
-        delete.setTextAndIcon("Удалить аккаунт", R.drawable.msg_delete, false);
-        root.addView(delete, match());
-        delete.setOnClickListener(v -> presentFragment(new PrivacySettingsActivity()));
         fragmentView = root;
         return fragmentView;
     }

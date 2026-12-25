@@ -12,6 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnigramConfig;
+import org.telegram.messenger.AnigramBadgeController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -172,12 +173,18 @@ public class AnigramAdminActivity extends BaseFragment {
             else{error("Некорректный ID или @username");return;}
             body.put("badge_code",selectedBadge);body.put("action",revoke?"revoke":"assign");
         }catch(Exception e){return;}
-        post("/admin/badges/assign",body);
+        post("/admin/badges/assign",body,id);
     }
-    private void post(String path,JSONObject body){
+    private void post(String path,JSONObject body){ post(path,body,null); }
+    private void post(String path,JSONObject body,String badgeTarget){
         Context c=getParentActivity();if(c==null)return;
         String token=c.getSharedPreferences("anigram_private",Context.MODE_PRIVATE).getString("session_token","");
-        NETWORK.execute(()->{try{request(path,"POST",body,token);AndroidUtilities.runOnUIThread(()->{Toast.makeText(getParentActivity(),"Готово",Toast.LENGTH_SHORT).show();load();});}catch(Exception e){error(e.getMessage());}});
+        NETWORK.execute(()->{try{
+            JSONObject response=request(path,"POST",body,token);
+            if(!response.optBoolean("ok",false))throw new Exception(response.optString("error","Сервер не подтвердил операцию"));
+            if(badgeTarget!=null){String resolved=response.optString("target_telegram_id",badgeTarget);try{long peerId=Long.parseLong(resolved);if(peerId>0)AnigramBadgeController.clearCachedBadge(getParentActivity(),peerId);}catch(Exception ignored){}}
+            AndroidUtilities.runOnUIThread(()->{Context activity=getParentActivity();if(activity!=null)Toast.makeText(activity,"Операция подтверждена сервером",Toast.LENGTH_SHORT).show();load();});
+        }catch(Exception e){error(e.getMessage());}});
     }
     private JSONObject request(String path,String method,JSONObject body,String token)throws Exception{
         HttpURLConnection c=(HttpURLConnection)new URL(API+path).openConnection();c.setRequestMethod(method);c.setConnectTimeout(15000);c.setReadTimeout(20000);

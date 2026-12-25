@@ -2,17 +2,20 @@
 
 Repository: `inferiority-gad/anigram`
 Branch: `feature/anigram-settings-ghostmode`
-Last recorded head: `f8402ac048917b89bbd11734f0cf0a3994f082e5`
+Last recorded head: `37fd7213ee068e256e0946ebaba246225fa50f54`
 
-## Stage 1 — badges and crash diagnostics
+## Stage 1 — bug fixes and badge delivery
 
-Status: **code committed; CI build passed; device verification pending**.
+Status: **code changes in this commit; CI and device verification pending**.
 
-- Commit: `3f873f47cfb2984b493dd44ee5bb66f81b658d63`
-- GitHub Actions run #93: `51838886265` — `success`
-- Changed `ProfileActivity.java`: badge tap now uses a Drawable-backed Bulletin with badge icon, bold name, explanatory text, and default Bulletin timeout.
-- Changed `ApplicationLoader.java`: debug builds save uncaught exception stacktraces to the app-private file `anigram_crash.log`.
-- Important: no device crash stacktrace has been collected yet. The exact runtime crash cause is **not confirmed**. Next device check: install the debug APK from run #93, tap each badge, and if it still crashes, export/retrieve `anigram_crash.log` before claiming root cause fixed.
+- Owner Panel checks the server's explicit `ok` response before reporting success.
+- Badge assignment clears the cached role for the resolved target ID returned by the server.
+- Server-side owner authorization remains mandatory; added the missing `tester` badge code.
+- Server audit records the resolved Telegram peer ID, including username targets.
+- Removed “Удалить аккаунт” from the Anigram support/settings screen.
+- Main dialogs title overlay substitutes “Anigram” when the app title arrives as literal “Telegram”; service-chat titles are not changed.
+- AppName in the default, Russian and Ukrainian string resources is already `Anigram`.
+- Badge crash root cause remains **unconfirmed** until an actual device stacktrace is collected.
 
 ## Stage 2 — Anigram UI and cleanup
 

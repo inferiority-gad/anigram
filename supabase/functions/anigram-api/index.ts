@@ -398,7 +398,7 @@ Deno.serve(async (req: Request) => {
           }
         }
         if (!/^-?[0-9]+$/.test(targetId) || targetId === "0" || typeof body.badge_code !== "string") return reply(400, { ok: false, error: "A valid Telegram ID, @username, or negative channel ID and badge_code are required" });
-        const allowedBadges = ["developer", "official", "supporter", "verified", "founder", "early_supporter"];
+        const allowedBadges = ["developer", "official", "tester", "supporter", "verified", "founder", "early_supporter"];
         if (!allowedBadges.includes(body.badge_code)) return reply(400, { ok: false, error: "Unsupported badge type" });
         if (targetId.startsWith("-")) {
           if (body.action === "revoke") {
@@ -418,8 +418,9 @@ Deno.serve(async (req: Request) => {
             if (error) return reply(400, { ok: false, error: "Badge assignment failed" });
           }
         }
-        await db.from("admin_audit_log").insert({ actor_telegram_id: user.telegram_id, action: "badge_" + (body.action === "revoke" ? "revoked" : "assigned"), target_telegram_id: body.telegram_id, details: { badge_code: body.badge_code } });
-        return reply(200, { ok: true });
+        const { error: auditError } = await db.from("admin_audit_log").insert({ actor_telegram_id: user.telegram_id, action: "badge_" + (body.action === "revoke" ? "revoked" : "assigned"), target_telegram_id: targetId, details: { badge_code: body.badge_code } });
+        if (auditError) return reply(500, { ok: false, error: "Badge operation saved but audit logging failed" });
+        return reply(200, { ok: true, target_telegram_id: targetId, badge_code: body.badge_code, action: body.action === "revoke" ? "revoke" : "assign" });
       }
     }
 
