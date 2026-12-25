@@ -606,6 +606,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private TextCell setAvatarCell;
 
     private int rowCount;
+    private int anigramIdDcRow = -1;
+    private ImageView anigramProfileBackground;
+    private static final int ANIGRAM_PROFILE_BACKGROUND_PICKER = 8102;
+    private static final int ANIGRAM_SET_PROFILE_BACKGROUND = 48;
+    private static final int ANIGRAM_RESET_PROFILE_BACKGROUND = 49;
 
     private int setAvatarRow;
     private int setAvatarSectionRow;
@@ -2549,6 +2554,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         return;
                     }
                     finishFragment();
+                } else if (id == ANIGRAM_SET_PROFILE_BACKGROUND) {
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("image/*");
+                    startActivityForResult(picker, ANIGRAM_PROFILE_BACKGROUND_PICKER);
+                } else if (id == ANIGRAM_RESET_PROFILE_BACKGROUND) {
+                    File bg = new File(ApplicationLoader.getFilesDirFixed(), "anigram_profile_bg.jpg");
+                    if (bg.exists()) bg.delete();
+                    AnigramConfig.clearString("profile_bg_path");
+                    applyAnigramProfileBackground();
+                    createActionBarMenu(true);
                 } else if (id == block_contact) {
                     onBlockContactClicked(false);
                 } else if (id == add_contact) {
@@ -4476,6 +4492,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 onMemberClick(participant, false, view);
             } else if (position == addMemberRow) {
                 openAddMember();
+            } else if (position == anigramIdDcRow) {
+                long id = userId != 0 ? userId : -chatId;
+                AndroidUtilities.addToClipboard(Long.toString(id));
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "ID скопирован: " + id).show();
             } else if (position == usernameRow) {
                 processOnClickOrPress(position, view, x, y);
             } else if (position == linkedCommunityRow) {
@@ -5483,6 +5503,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (!isTopic) {
             avatarsViewPager.setChatInfo(chatInfo);
         }
+        anigramProfileBackground = new ImageView(context);
+        anigramProfileBackground.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        anigramProfileBackground.setVisibility(View.GONE);
+        avatarContainer2.addView(anigramProfileBackground, 0, new FrameLayout.LayoutParams(-1, -1));
+        View anigramGradient = new View(context);
+        anigramGradient.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x55000000, 0xDD000000}));
+        avatarContainer2.addView(anigramGradient, 1, new FrameLayout.LayoutParams(-1, -1));
+        applyAnigramProfileBackground();
         avatarContainer2.addView(avatarsViewPager);
         avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, 74 + 64));
         avatarContainer2.addView(overlaysView);
@@ -10539,6 +10567,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         locationRow = -1;
         channelInfoRow = -1;
         usernameRow = -1;
+        anigramIdDcRow = -1;
         settingsTimerRow = -1;
         settingsKeyRow = -1;
         notificationsDividerRow = -1;
@@ -10728,9 +10757,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (userInfo != null && !TextUtils.isEmpty(userInfo.about)) {
                     userInfoRow = rowCount++;
                 }
-                if (user != null && username != null) {
-                    usernameRow = rowCount++;
-                }
+                if (user != null && username != null) { usernameRow = rowCount++; }
+                if (AnigramConfig.isEnabled("custom_profile_id_dc")) anigramIdDcRow = rowCount++;
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
                         birthdayRow = rowCount++;
@@ -12092,6 +12120,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         Context context = actionBar.getContext();
         otherItem.removeAllSubItems();
+        otherItem.addSubItem(ANIGRAM_SET_PROFILE_BACKGROUND, R.drawable.msg_photos, "Кастомный фон");
+        if (new File(ApplicationLoader.getFilesDirFixed(), "anigram_profile_bg.jpg").exists()) otherItem.addSubItem(ANIGRAM_RESET_PROFILE_BACKGROUND, R.drawable.msg_delete, "Сбросить кастомный фон");
         animatingItem = null;
 
         editItemVisible = false;
@@ -12961,8 +12991,32 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private void applyAnigramProfileBackground() {
+        if (anigramProfileBackground == null) return;
+        String saved = AnigramConfig.getString("profile_bg_path", "");
+        File file = TextUtils.isEmpty(saved) ? new File(ApplicationLoader.getFilesDirFixed(), "anigram_profile_bg.jpg") : new File(saved);
+        if (file.isFile()) { anigramProfileBackground.setImageURI(Uri.fromFile(file)); anigramProfileBackground.setVisibility(View.VISIBLE); }
+        else { anigramProfileBackground.setImageDrawable(null); anigramProfileBackground.setVisibility(View.GONE); }
+    }
+
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == ANIGRAM_PROFILE_BACKGROUND_PICKER) {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                Uri uri = data.getData();
+                Utilities.globalQueue.postRunnable(() -> {
+                    File target = new File(ApplicationLoader.getFilesDirFixed(), "anigram_profile_bg.jpg");
+                    try (java.io.InputStream in = getParentActivity().getContentResolver().openInputStream(uri); java.io.OutputStream out = new FileOutputStream(target)) {
+                        if (in == null || out == null) throw new IllegalStateException();
+                        byte[] buffer = new byte[8192]; int n;
+                        while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+                        AnigramConfig.setString("profile_bg_path", target.getAbsolutePath());
+                        AndroidUtilities.runOnUIThread(() -> { applyAnigramProfileBackground(); createActionBarMenu(true); BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Фон профиля установлен").show(); });
+                    } catch (Exception e) { AndroidUtilities.runOnUIThread(() -> BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Ошибка сохранения фона").show()); }
+                });
+            }
+            return;
+        }
         if (imageUpdater != null) {
             imageUpdater.onActivityResult(requestCode, resultCode, data);
         }
@@ -13537,6 +13591,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             getString(R.string.ProfileNotesInfo),
                             false
                         );
+                    } else if (position == anigramIdDcRow) {
+                        long id = userId != 0 ? userId : -chatId; int dc = 0;
+                        if (userId != 0) { TLRPC.User u = getMessagesController().getUser(userId); if (u != null && u.photo != null) dc = u.photo.dc_id; }
+                        else { TLRPC.Chat ch = getMessagesController().getChat(chatId); if (ch != null && ch.photo != null) dc = ch.photo.dc_id; }
+                        detailCell.setTextAndValue(Long.toString(id), dc > 0 ? "DC" + dc : "DC —", false);
                     } else if (position == usernameRow) {
                         String username = null;
                         CharSequence text;
@@ -14333,6 +14392,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
             } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+                return VIEW_TYPE_TEXT_DETAIL;
+            } else if (position == anigramIdDcRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;

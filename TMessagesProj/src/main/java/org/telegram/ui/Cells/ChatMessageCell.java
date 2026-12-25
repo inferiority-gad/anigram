@@ -20151,6 +20151,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         final int restore = canvas.getSaveCount();
+        if (currentMessageObject.deleted && !currentMessageObject.isOut() && AnigramConfig.isEnabled("spy_deleted_messages") && AnigramConfig.isEnabled("custom_deleted_translucent")) { canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), 166); }
         int restoreToSponosoredAlpha = -1;
         if (sponosoredAlpha != 255) {
             restoreToSponosoredAlpha = canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), sponosoredAlpha);
