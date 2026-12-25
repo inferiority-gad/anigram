@@ -18599,6 +18599,15 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
 
+                if (isAnigramPrivacyEnabled("spy_edit_history")) {
+                    MessageObject previousMessage = dialogMessagesByIds.get(message.id);
+                    if (previousMessage != null && previousMessage.messageOwner != null) {
+                        String previousText = previousMessage.messageOwner.message;
+                        if (previousText != null && !previousText.equals(message.message)) {
+                            getMessagesStorage().saveAnigramMessageEdit(message.dialog_id, message.id, previousText, message.edit_date);
+                        }
+                    }
+                }
                 ImageLoader.saveMessageThumbs(message);
 
                 MessageObject.getDialogId(message);
