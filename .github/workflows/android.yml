@@ -1,5 +1,9 @@
 name: Build Anigram
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/anigram-settings-ghostmode
 jobs:
   build:
     runs-on: ubuntu-latest
