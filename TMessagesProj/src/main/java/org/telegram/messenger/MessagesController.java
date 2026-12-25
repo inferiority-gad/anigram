@@ -141,6 +141,11 @@ import me.vkryl.core.BitwiseUtils;
 
 public class MessagesController extends BaseController implements NotificationCenter.NotificationCenterDelegate {
 
+    private boolean isAnigramPrivacyEnabled(String key) {
+        return ApplicationLoader.applicationContext != null
+                && ApplicationLoader.applicationContext.getSharedPreferences("anigram_config", Context.MODE_PRIVATE).getBoolean(key, false);
+    }
+
     public int lastKnownSessionsCount;
     private final ConcurrentHashMap<Long, TLRPC.Chat> chats = new ConcurrentHashMap<>(100, 1.0f, 2);
     private final ConcurrentHashMap<Integer, TLRPC.EncryptedChat> encryptedChats = new ConcurrentHashMap<>(10, 1.0f, 2);
@@ -923,7 +928,12 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isPremiumUser(TLRPC.User currentUser) {
-        return currentUser != null && currentUser.premium && !isSupportUser(currentUser);
+        if (currentUser == null || isSupportUser(currentUser)) {
+            return false;
+        }
+        boolean localPremium = currentUser.id == UserConfig.getInstance(this.currentAccount).getClientUserId()
+                && AnigramConfig.isEnabled("general_local_premium");
+        return currentUser.premium || localPremium;
     }
 
     public boolean didPressTranscribeButtonEnough() {
@@ -10524,7 +10534,7 @@ public class MessagesController extends BaseController implements NotificationCe
         checkReadTasks();
 
         if (getUserConfig().isClientActivated()) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+            if (!isAnigramPrivacyEnabled("ghost_no_online") && !ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
@@ -11420,6 +11430,9 @@ public class MessagesController extends BaseController implements NotificationCe
             return false;
         }
         if (!DialogObject.isEncryptedDialog(dialogId)) {
+            if (isAnigramPrivacyEnabled("ghost_no_typing") && action != 2) {
+                return false;
+            }
             TLRPC.TL_messages_setTyping req = new TLRPC.TL_messages_setTyping();
             if (threadMsgId != 0) {
                 req.top_msg_id = (int) threadMsgId;
@@ -14394,6 +14407,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMessageContentAsRead(MessageObject messageObject) {
+        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+            return;
+        }
         if (messageObject.scheduled) {
             return;
         }
@@ -14557,6 +14573,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
+        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+            return;
+        }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
             TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
             req.msg_id = (int) task.replyId;
@@ -14673,6 +14692,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
+        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+            return;
+        }
         boolean createReadTask;
 
         if (threadId != 0) {
@@ -18582,9 +18604,20 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
 
+                long anigramEditDialogId = MessageObject.getDialogId(message);
+                if (isAnigramPrivacyEnabled("spy_edit_history")) {
+                    int editDate = message.edit_date != 0 ? message.edit_date : message.date;
+                    MessageObject previousMessage = dialogMessagesByIds.get(message.id);
+                    if (previousMessage != null && previousMessage.messageOwner != null) {
+                        String previousText = previousMessage.messageOwner.message;
+                        if (previousText != null && !previousText.equals(message.message)) {
+                            getMessagesStorage().saveAnigramMessageEdit(anigramEditDialogId, message.id, previousText, editDate);
+                        }
+                    } else {
+                        getMessagesStorage().saveAnigramMessageEditFromDatabase(anigramEditDialogId, message.id, message.message, editDate);
+                    }
+                }
                 ImageLoader.saveMessageThumbs(message);
-
-                MessageObject.getDialogId(message);
                 if (baseUpdate instanceof TL_update.TL_updateNewChannelMessage && message.reply_to != null && !(message.action instanceof TLRPC.TL_messageActionPinMessage)) {
                     if (channelReplies == null) {
                         channelReplies = new LongSparseArray<>();
@@ -21094,7 +21127,12 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (arrayList == null) {
                         continue;
                     }
-                    getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, arrayList, -dialogId, false);
+                    boolean keepInSpyMode = AnigramConfig.isEnabled("spy_deleted_messages");
+                    if (!keepInSpyMode) {
+                        getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, arrayList, -dialogId, false);
+                    } else {
+                        updateMask |= UPDATE_MASK_ALL;
+                    }
                     if (dialogId == 0) {
                         for (int b = 0, size2 = arrayList.size(); b < size2; b++) {
                             Integer id = arrayList.get(b);
@@ -21211,10 +21249,27 @@ public class MessagesController extends BaseController implements NotificationCe
             for (int a = 0, size = deletedMessages.size(); a < size; a++) {
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
-                getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                    ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
-                    getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
-                });
+                if (AnigramConfig.isEnabled("spy_deleted_messages")) {
+                    getMessagesStorage().markAnigramMessagesAsDeleted(key, arrayList);
+                    final long deletedDialogId = key;
+                    final ArrayList<Integer> deletedIds = new ArrayList<>(arrayList);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        markDialogMessageAsDeleted(deletedDialogId, deletedIds);
+                        for (int i = 0; i < deletedIds.size(); i++) {
+                            MessageObject deletedObject = dialogMessagesByIds.get(deletedIds.get(i));
+                            if (deletedObject != null && !deletedObject.isOut()
+                                    && (deletedDialogId == 0 || deletedObject.getDialogId() == deletedDialogId)) {
+                                deletedObject.deleted = true;
+                            }
+                        }
+                        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_MESSAGE_TEXT);
+                    });
+                } else {
+                    getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                        ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
+                        getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
+                    });
+                }
             }
         }
         if (deletedQuickReplyMessages != null) {
@@ -21610,6 +21665,10 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
+        if (AnigramConfig.isEnabled("general_disable_ads")) {
+            sponsoredMessages.remove(dialogId);
+            return null;
+        }
         SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
         if (info != null && (info.loading || Math.abs(SystemClock.elapsedRealtime() - info.loadTime) <= 5 * 60 * 1000)) {
             return info;
@@ -21624,6 +21683,10 @@ public class MessagesController extends BaseController implements NotificationCe
         TLRPC.TL_messages_getSponsoredMessages req = new TLRPC.TL_messages_getSponsoredMessages();
         req.peer = getInputPeer(dialogId);
         getConnectionsManager().sendRequest(req, (response, error) -> {
+            if (AnigramConfig.isEnabled("general_disable_ads")) {
+                sponsoredMessages.remove(dialogId);
+                return;
+            }
             ArrayList<MessageObject> result;
             Integer posts_between;
             if (response instanceof TLRPC.messages_SponsoredMessages) {

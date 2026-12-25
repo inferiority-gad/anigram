@@ -2,7 +2,7 @@ name: Anigram Android CI
 
 on:
   push:
-    branches: [ "master", "feature/anigram-customization" ]
+    branches: [ "master", "feature/anigram-customization", "feature/anigram-settings-ghostmode" ]
 
 jobs:
   build:

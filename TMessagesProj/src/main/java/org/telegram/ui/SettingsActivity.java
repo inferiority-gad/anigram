@@ -838,7 +838,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new LanguageSelectActivity());
                 break;
             case 24:
-                presentSettingFragment(new AnigramCustomizationActivity());
+                presentSettingFragment(new AnigramSettingsActivity());
                 break;
 
             case 11:

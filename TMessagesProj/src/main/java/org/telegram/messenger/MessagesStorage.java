@@ -385,6 +385,9 @@ public class MessagesStorage extends BaseController {
                     }
                 }
             }
+            database.executeFast("CREATE TABLE IF NOT EXISTS anigram_message_edits (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, old_text TEXT NOT NULL, edit_date INTEGER NOT NULL)").stepThis().dispose();
+            database.executeFast("CREATE INDEX IF NOT EXISTS anigram_message_edits_lookup ON anigram_message_edits(dialog_id, message_id, edit_date)").stepThis().dispose();
+            database.executeFast("CREATE TABLE IF NOT EXISTS anigram_deleted_messages (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message_text TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY(dialog_id, message_id))").stepThis().dispose();
             databaseCreated = true;
         } catch (Exception e) {
             FileLog.e(e);
@@ -4984,6 +4987,207 @@ public class MessagesStorage extends BaseController {
                     }
                 }
             }
+        });
+    }
+
+    public void saveAnigramMessageEdit(long dialogId, int messageId, String oldText, int editDate) {
+        if (oldText == null || oldText.length() == 0) {
+            return;
+        }
+        storageQueue.postRunnable(() -> {
+            SQLitePreparedStatement state = null;
+            try {
+                state = database.executeFast("INSERT INTO anigram_message_edits(dialog_id, message_id, old_text, edit_date) VALUES(?, ?, ?, ?)");
+                state.bindLong(1, dialogId);
+                state.bindInteger(2, messageId);
+                state.bindString(3, oldText);
+                state.bindInteger(4, editDate);
+                state.step();
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (state != null) {
+                    state.dispose();
+                }
+            }
+        });
+    }
+
+
+    public static class AnigramMessageEdit {
+        public final String text;
+        public final int date;
+
+        public AnigramMessageEdit(String text, int date) {
+            this.text = text;
+            this.date = date;
+        }
+    }
+
+    public interface AnigramMessageEditsCallback {
+        void onLoaded(ArrayList<AnigramMessageEdit> edits);
+    }
+
+    public void getAnigramMessageEdits(long dialogId, int messageId, AnigramMessageEditsCallback callback) {
+        storageQueue.postRunnable(() -> {
+            ArrayList<AnigramMessageEdit> edits = new ArrayList<>();
+            SQLiteCursor cursor = null;
+            try {
+                cursor = database.queryFinalized(String.format(Locale.US,
+                        "SELECT old_text, edit_date FROM anigram_message_edits WHERE dialog_id = %d AND message_id = %d ORDER BY edit_date ASC",
+                        dialogId, messageId));
+                while (cursor.next()) {
+                    edits.add(new AnigramMessageEdit(cursor.stringValue(0), cursor.intValue(1)));
+                }
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                if (callback != null) {
+                    callback.onLoaded(edits);
+                }
+            });
+        });
+    }
+
+    /**
+     * Keeps deleted messages in messages_v2 and records a local tombstone for Spy Mode.
+     * dialogId == 0 means a normal (non-channel) message id that may belong to any dialog.
+     */
+    public void markAnigramMessagesAsDeleted(long dialogId, ArrayList<Integer> messages) {
+        if (messages == null || messages.isEmpty()) {
+            return;
+        }
+        final String ids = TextUtils.join(",", messages);
+        storageQueue.postRunnable(() -> {
+            SQLiteCursor cursor = null;
+            try {
+                String query = dialogId == 0
+                        ? String.format(Locale.US, "SELECT uid, data, mid FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0", ids)
+                        : String.format(Locale.US, "SELECT uid, data, mid FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, dialogId);
+                cursor = database.queryFinalized(query);
+                while (cursor.next()) {
+                    long did = cursor.longValue(0);
+                    NativeByteBuffer data = cursor.byteBufferValue(1);
+                    int mid = cursor.intValue(2);
+                    String messageText = null;
+                    boolean outgoing = false;
+                    if (data != null) {
+                        try {
+                            TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                            if (message != null) {
+                                message.readAttachPath(data, getUserConfig().getClientUserId());
+                                outgoing = message.out;
+                                messageText = message.message == null ? "" : message.message;
+                            }
+                        } finally {
+                            data.reuse();
+                        }
+                    }
+                    if (outgoing || messageText == null) {
+                        continue;
+                    }
+                    SQLitePreparedStatement state = null;
+                    try {
+                        state = database.executeFast("INSERT OR REPLACE INTO anigram_deleted_messages(dialog_id, message_id, message_text, deleted_at) VALUES(?, ?, ?, ?)");
+                        state.bindLong(1, did);
+                        state.bindInteger(2, mid);
+                        state.bindString(3, messageText);
+                        state.bindLong(4, System.currentTimeMillis() / 1000L);
+                        state.step();
+                    } finally {
+                        if (state != null) {
+                            state.dispose();
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+            }
+        });
+    }
+
+    public void saveAnigramMessageEditFromDatabase(long dialogId, int messageId, String newText, int editDate) {
+        storageQueue.postRunnable(() -> {
+            SQLiteCursor cursor = null;
+            SQLitePreparedStatement state = null;
+            try {
+                cursor = database.queryFinalized(String.format(Locale.US,
+                        "SELECT data FROM messages_v2 WHERE uid = %d AND mid = %d", dialogId, messageId));
+                if (cursor.next()) {
+                    NativeByteBuffer data = cursor.byteBufferValue(0);
+                    if (data != null) {
+                        String oldText = null;
+                        try {
+                            TLRPC.Message oldMessage = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                            if (oldMessage != null) {
+                                oldMessage.readAttachPath(data, getUserConfig().getClientUserId());
+                                oldText = oldMessage.message;
+                            }
+                        } finally {
+                            data.reuse();
+                        }
+                        if (oldText != null && !oldText.equals(newText)) {
+                            state = database.executeFast("INSERT INTO anigram_message_edits(dialog_id, message_id, old_text, edit_date) VALUES(?, ?, ?, ?)");
+                            state.bindLong(1, dialogId);
+                            state.bindInteger(2, messageId);
+                            state.bindString(3, oldText);
+                            state.bindInteger(4, editDate);
+                            state.step();
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+                if (state != null) {
+                    state.dispose();
+                }
+            }
+        });
+    }
+
+    public interface AnigramDeletedMessageIdsCallback {
+        void onLoaded(ArrayList<Integer> messageIds);
+    }
+
+    public void getAnigramDeletedMessageIds(long dialogId, ArrayList<Integer> messageIds, AnigramDeletedMessageIdsCallback callback) {
+        if (messageIds == null || messageIds.isEmpty()) {
+            AndroidUtilities.runOnUIThread(() -> {
+                if (callback != null) callback.onLoaded(new ArrayList<>());
+            });
+            return;
+        }
+        final String ids = TextUtils.join(",", messageIds);
+        storageQueue.postRunnable(() -> {
+            ArrayList<Integer> deletedIds = new ArrayList<>();
+            SQLiteCursor cursor = null;
+            try {
+                cursor = database.queryFinalized(String.format(Locale.US,
+                        "SELECT message_id FROM anigram_deleted_messages WHERE dialog_id = %d AND message_id IN(%s)",
+                        dialogId, ids));
+                while (cursor.next()) {
+                    deletedIds.add(cursor.intValue(0));
+                }
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (cursor != null) cursor.dispose();
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                if (callback != null) callback.onLoaded(deletedIds);
+            });
         });
     }
 
@@ -14637,7 +14841,22 @@ public class MessagesStorage extends BaseController {
                         if (data != null) {
                             TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                             message.readAttachPath(data, currentUser);
-                            if (deletedMessages != null) {
+if (ApplicationLoader.applicationContext != null && ApplicationLoader.applicationContext.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_deleted_messages", false)) {
+                                SQLitePreparedStatement spyState = null;
+                                try {
+                                    spyState = database.executeFast("INSERT OR REPLACE INTO anigram_deleted_messages(dialog_id, message_id, message_text, deleted_at) VALUES(?, ?, ?, ?)");
+                                    spyState.bindLong(1, did);
+                                    spyState.bindInteger(2, mid);
+                                    spyState.bindString(3, message.message == null ? "" : message.message);
+                                    spyState.bindLong(4, System.currentTimeMillis() / 1000L);
+                                    spyState.step();
+                                } catch (Exception spyError) {
+                                    checkSQLException(spyError);
+                                } finally {
+                                    if (spyState != null) spyState.dispose();
+                                }
+                            }
+                                                        if (deletedMessages != null) {
                                 deletedMessages.add(message);
                             }
                             data.reuse();

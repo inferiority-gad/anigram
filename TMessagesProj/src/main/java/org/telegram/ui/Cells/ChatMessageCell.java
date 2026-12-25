@@ -18488,6 +18488,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else {
             currentTimeString = timeString;
         }
+        if (currentMessageObject.deleted && !currentMessageObject.isOut()
+                && org.telegram.messenger.AnigramConfig.isEnabled("spy_deleted_messages")
+                && !TextUtils.isEmpty(currentTimeString)) {
+            currentTimeString = TextUtils.concat("удалено • ", currentTimeString);
+        }
         if (currentMessageObject.isStakedDice()) {
             currentTimeString = TextUtils.concat("💎", StarsIntroActivity.formatTON(currentMessageObject.getStakedDiceAmount()), "  ", currentTimeString);
             currentTimeString = StarsIntroActivity.replaceDiamond(currentTimeString, 0.55f, null, 0, dp(-.33f), 1.05f);
