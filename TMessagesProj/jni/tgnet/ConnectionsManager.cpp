@@ -1831,6 +1831,8 @@ uint8_t ConnectionsManager::getIpStratagy() {
 }
 
 void ConnectionsManager::initDatacenters() {
+    // Anigram is a production Telegram client: never initialize test DCs.
+    testBackend = false;
     Datacenter *datacenter;
     if (!testBackend) {
         if (datacenters.find(1) == datacenters.end()) {
