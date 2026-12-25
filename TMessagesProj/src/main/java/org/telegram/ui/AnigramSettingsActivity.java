@@ -97,8 +97,9 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.info("Это локальные переключатели. Работа каждого пункта зависит от сетевого обработчика приложения и ограничений Telegram."));
         } else if ("general".equals(screen)) {
             rows.add(Row.header("ОСНОВНЫЕ НАСТРОЙКИ"));
-            rows.add(Row.check("Подтверждать исходящие звонки", "general_confirm_calls", "Настройка сохраняется локально; обработчик звонков подключается отдельно."));
-            rows.add(Row.info("Отключение рекламы и локальный Premium не добавлены: эти пункты нельзя выдавать за работающие без реальных обработчиков."));
+            rows.add(Row.check("Локальный Telegram Premium", "general_local_premium", "Локально включает Premium-интерфейс только в этом клиенте. Серверный статус аккаунта не меняется."));
+            rows.add(Row.check("Отключить рекламу", "general_disable_ads", "Скрывает рекламные сообщения, загружаемые клиентом."));
+            rows.add(Row.info("Локальный Premium не предоставляет серверные преимущества Telegram и не меняет подписку аккаунта."));
         } else if ("admin".equals(screen)) {
             rows.add(Row.header("OWNER PANEL"));
             rows.add(Row.info("Панель управления требует серверной проверки роли OWNER. Тестовая видимость пункта меню не предоставляет административные права."));

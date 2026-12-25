@@ -928,7 +928,12 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isPremiumUser(TLRPC.User currentUser) {
-        return currentUser != null && currentUser.premium && !isSupportUser(currentUser);
+        if (currentUser == null || isSupportUser(currentUser)) {
+            return false;
+        }
+        boolean localPremium = currentUser.id == UserConfig.getInstance(this.currentAccount).getClientUserId()
+                && AnigramConfig.isEnabled("general_local_premium");
+        return currentUser.premium || localPremium;
     }
 
     public boolean didPressTranscribeButtonEnough() {
@@ -21636,6 +21641,10 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
+        if (AnigramConfig.isEnabled("general_disable_ads")) {
+            sponsoredMessages.remove(dialogId);
+            return null;
+        }
         SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
         if (info != null && (info.loading || Math.abs(SystemClock.elapsedRealtime() - info.loadTime) <= 5 * 60 * 1000)) {
             return info;
@@ -21650,6 +21659,10 @@ public class MessagesController extends BaseController implements NotificationCe
         TLRPC.TL_messages_getSponsoredMessages req = new TLRPC.TL_messages_getSponsoredMessages();
         req.peer = getInputPeer(dialogId);
         getConnectionsManager().sendRequest(req, (response, error) -> {
+            if (AnigramConfig.isEnabled("general_disable_ads")) {
+                sponsoredMessages.remove(dialogId);
+                return;
+            }
             ArrayList<MessageObject> result;
             Integer posts_between;
             if (response instanceof TLRPC.messages_SponsoredMessages) {
