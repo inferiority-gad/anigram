@@ -117,3 +117,10 @@ Requested stages and verified state at audit:
 - exteraGram plugins: engine is not implemented. Stage 3 remains not started; no plugin install/execute controls should be exposed. Preserve source licenses and isolate third-party code before any future enablement.
 - Mockup: visual reference is available in the conversation, but design/mockup.png has not yet been committed.
 - Build: run 51854091083 is still the previous workflow run for SHA bebbd204aa282c8eee2e103442d3e4c6bbf5f4f5; its Gradle Build step was observed in progress. No green build or APK is verified at this audit.
+
+## Profile implementation — 2026-12-26
+
+- The approved screenshot is now available in the conversation: center column is the profile reference; left is chats; right is settings.
+- Preserved Telegram's existing profile/avatar/media components and native media tabs; no replacement bottom navigation is being added inside ProfileActivity.
+- Added a scalable purple sakura vector backdrop resource for the self-profile hero container as the first implementation step.
+- This does **not** complete the profile: custom image selection, full hero/card/action layout, removal of unwanted counters/Premium presentation, light-theme adaptation, and visual/device verification remain outstanding. Do not call the profile finished until those are implemented and tested.
