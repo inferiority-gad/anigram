@@ -385,6 +385,9 @@ public class MessagesStorage extends BaseController {
                     }
                 }
             }
+            database.executeFast("CREATE TABLE IF NOT EXISTS anigram_message_edits (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, old_text TEXT NOT NULL, edit_date INTEGER NOT NULL)").stepThis().dispose();
+            database.executeFast("CREATE INDEX IF NOT EXISTS anigram_message_edits_lookup ON anigram_message_edits(dialog_id, message_id, edit_date)").stepThis().dispose();
+            database.executeFast("CREATE TABLE IF NOT EXISTS anigram_deleted_messages (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message_text TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY(dialog_id, message_id))").stepThis().dispose();
             databaseCreated = true;
         } catch (Exception e) {
             FileLog.e(e);
@@ -4982,6 +4985,29 @@ public class MessagesStorage extends BaseController {
                         state.dispose();
                         state = null;
                     }
+                }
+            }
+        });
+    }
+
+    public void saveAnigramMessageEdit(long dialogId, int messageId, String oldText, int editDate) {
+        if (oldText == null || oldText.length() == 0) {
+            return;
+        }
+        storageQueue.postRunnable(() -> {
+            SQLitePreparedStatement state = null;
+            try {
+                state = database.executeFast("INSERT INTO anigram_message_edits(dialog_id, message_id, old_text, edit_date) VALUES(?, ?, ?, ?)");
+                state.bindLong(1, dialogId);
+                state.bindInteger(2, messageId);
+                state.bindString(3, oldText);
+                state.bindInteger(4, editDate);
+                state.step();
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (state != null) {
+                    state.dispose();
                 }
             }
         });
@@ -14637,7 +14663,22 @@ public class MessagesStorage extends BaseController {
                         if (data != null) {
                             TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                             message.readAttachPath(data, currentUser);
-                            if (deletedMessages != null) {
+if (ApplicationLoader.applicationContext != null && ApplicationLoader.applicationContext.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_deleted_messages", false)) {
+                                SQLitePreparedStatement spyState = null;
+                                try {
+                                    spyState = database.executeFast("INSERT OR REPLACE INTO anigram_deleted_messages(dialog_id, message_id, message_text, deleted_at) VALUES(?, ?, ?, ?)");
+                                    spyState.bindLong(1, did);
+                                    spyState.bindInteger(2, mid);
+                                    spyState.bindString(3, message.message == null ? "" : message.message);
+                                    spyState.bindLong(4, System.currentTimeMillis() / 1000L);
+                                    spyState.step();
+                                } catch (Exception spyError) {
+                                    checkSQLException(spyError);
+                                } finally {
+                                    if (spyState != null) spyState.dispose();
+                                }
+                            }
+                                                        if (deletedMessages != null) {
                                 deletedMessages.add(message);
                             }
                             data.reuse();
