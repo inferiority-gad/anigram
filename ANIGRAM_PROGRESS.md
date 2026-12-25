@@ -77,6 +77,8 @@ Before implementation:
 
 ## Build and reporting rules
 
+- Workflow hardening commit: set job timeout to 120 minutes and `cancel-in-progress: false`; the previous run #8 was canceled during WebRTC native compilation, not by a Gradle compiler error. A later push had canceled the in-flight run due to the previous concurrency setting.
+
 - Every completed stage must have a pushed commit and a green GitHub Actions build. .github/workflows/android.yml is configured for pushes to this branch and manual workflow_dispatch. Confirm the run for the exact stage SHA before calling it green.
 - Report CI success separately from on-device verification.
 - Do not mark a feature as working unless its runtime behavior was tested.
