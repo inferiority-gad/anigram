@@ -5256,6 +5256,58 @@ public class MessagesStorage extends BaseController {
         });
     }
 
+
+    public static class AnigramSpyHistoryItem {
+        public final long dialogId;
+        public final int messageId;
+        public final String text;
+        public final int date;
+        public final boolean edited;
+
+        public AnigramSpyHistoryItem(long dialogId, int messageId, String text, int date, boolean edited) {
+            this.dialogId = dialogId;
+            this.messageId = messageId;
+            this.text = text;
+            this.date = date;
+            this.edited = edited;
+        }
+    }
+
+    public interface AnigramSpyHistoryCallback {
+        void onLoaded(ArrayList<AnigramSpyHistoryItem> items);
+    }
+
+    public void getAnigramSpyHistory(AnigramSpyHistoryCallback callback) {
+        storageQueue.postRunnable(() -> {
+            ArrayList<AnigramSpyHistoryItem> items = new ArrayList<>();
+            SQLiteCursor cursor = null;
+            try {
+                cursor = database.queryFinalized(
+                        "SELECT dialog_id, message_id, history_text, history_date, edited FROM (" +
+                        "SELECT dialog_id, message_id, message_text AS history_text, deleted_at AS history_date, 0 AS edited FROM anigram_deleted_messages " +
+                        "UNION ALL " +
+                        "SELECT dialog_id, message_id, old_text AS history_text, edit_date AS history_date, 1 AS edited FROM anigram_message_edits" +
+                        ") ORDER BY history_date DESC LIMIT 200");
+                while (cursor.next()) {
+                    items.add(new AnigramSpyHistoryItem(
+                            cursor.longValue(0),
+                            cursor.intValue(1),
+                            cursor.stringValue(2),
+                            cursor.intValue(3),
+                            cursor.intValue(4) != 0
+                    ));
+                }
+            } catch (Exception e) {
+                checkSQLException(e);
+            } finally {
+                if (cursor != null) cursor.dispose();
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                if (callback != null) callback.onLoaded(items);
+            });
+        });
+    }
+
     public interface AnigramDeletedMessageIdsCallback {
         void onLoaded(ArrayList<Integer> messageIds);
     }

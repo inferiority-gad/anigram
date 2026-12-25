@@ -175,6 +175,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.header("ЛОКАЛЬНАЯ ИСТОРИЯ"));
             rows.add(Row.check("Сохранять удалённые сообщения", "spy_deleted_messages", "Сохранять локальную копию до обработки удаления."));
             rows.add(Row.info("История доступна только локально на этом устройстве."));
+            rows.add(Row.nav("Открыть историю", "Удалённые сообщения и предыдущие версии · до 200 записей", "spy_history", R.drawable.msg_search));
             rows.add(Row.check("Сохранять историю правок", "spy_edit_history", "Сохранять предыдущий текст изменённых сообщений."));
             rows.add(Row.info("Сохраняются только версии сообщений, которые приложение успело получить."));
             rows.add(Row.nav("Управление исключениями", "Добавить ID или выбрать чат", "spy_exceptions", R.drawable.msg_settings));
@@ -218,6 +219,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             else if ("link_releases".equals(row.target)) MessagesController.getInstance(currentAccount).openByUserName("AnigramReleases", this, 0);
             else if ("spy_exceptions".equals(row.target)) showSpyExceptions();
             else if ("spy_export".equals(row.target)) exportSpyDatabase();
+            else if ("spy_history".equals(row.target)) presentFragment(new AnigramSpyHistoryActivity());
         } else if (row.type == CHECK) {
             SharedPreferences prefs = preferences(getParentActivity());
             boolean next = !prefs.getBoolean(row.key, false);
