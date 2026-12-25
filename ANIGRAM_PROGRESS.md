@@ -100,6 +100,11 @@ Before implementation:
 - This is a small UI correction only; it does not complete the profile redesign, sakura/custom background, remaining chat/settings polish, or on-device verification.
 - Current next priority remains the approved profile screen while preserving Telegram's native media tabs and account data.
 
+## Profile work started — 2026-12-26
+
+- Added a purple Anigram accent ring over the owner's own profile avatar, without replacing Telegram's native avatar view, click handling, account data, or media tabs.
+- This is the first small visual element from the approved profile direction, not a completed profile redesign. Sakura/custom background, profile cards/actions, layout comparison, and device testing remain outstanding.
+
 ## Final task audit — 2026-12-26
 
 Requested stages and verified state at audit:
