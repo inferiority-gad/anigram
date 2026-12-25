@@ -9,6 +9,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
+import org.telegram.messenger.AnigramConfig;
+import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -29,6 +31,12 @@ public class AnigramAdminActivity extends BaseFragment {
     private Spinner badge;
 
     @Override public View createView(Context context) {
+        if (UserConfig.getInstance(currentAccount).getClientUserId() != AnigramConfig.OWNER_ID) {
+            FrameLayout denied = new FrameLayout(context);
+            fragmentView = denied;
+            AndroidUtilities.runOnUIThread(() -> finishFragment());
+            return fragmentView;
+        }
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle("Owner Panel");
@@ -39,7 +47,7 @@ public class AnigramAdminActivity extends BaseFragment {
         root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         scroll.addView(root,new ScrollView.LayoutParams(-1,-2));
         text("ANIGRAM · OWNER PANEL",20,true);
-        text("Доступ проверяется сервером по роли OWNER или ADMIN.",14,false);
+        text("Доступ разрешён только владельцу. Сервер дополнительно проверяет роль OWNER.",14,false);
         heading("СТАТИСТИКА"); stats=text("Загрузка…",14,false);
         Button refresh=new Button(context); refresh.setText("Обновить"); root.addView(refresh,lp()); refresh.setOnClickListener(v->load());
         heading("TON-ПЛАТЕЖИ"); payments=new LinearLayout(context); payments.setOrientation(LinearLayout.VERTICAL); root.addView(payments,lp());
