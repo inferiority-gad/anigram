@@ -5,11 +5,24 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -19,6 +32,11 @@ import org.telegram.ui.ActionBar.Theme;
 public class AnigramCustomizationActivity extends BaseFragment {
 
     private static final String TON_WALLET = "UQDWHzn2ykt8z0BE0kMydxj89ttf1wJfIIyEqUcZYDmegfwK";
+    private static final String API_BASE = "https://rfgujzhganoqsuruxgoi.supabase.co/functions/v1/anigram-api";
+    private static final String SUPABASE_PUBLISHABLE_KEY = "sb_publishable_J3KT0uxuVi7-VV0GgmNjFw_wKKY1_GC";
+    private static final String PREFS = "anigram_private";
+    private static final String SESSION_TOKEN = "session_token";
+    private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
 
     @Override
     public View createView(Context context) {
@@ -48,9 +66,14 @@ public class AnigramCustomizationActivity extends BaseFragment {
                 "Темы и внешний вид чатов", "Открыть настройки тем", () ->
                         presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC)));
 
+        addSection(context, layout, "Подключить сервер Anigram",
+                "Безопасный вход через Telegram-бота",
+                "Создаст одноразовый код и откроет официального бота Anigram. После подтверждения сервер выдаст сессию. Токен хранится только в данных приложения.",
+                () -> startServerLogin(context));
+
         addSection(context, layout, "2. Anigram Profile",
                 "Профиль, обложка, статусы и значки",
-                "Профиль и обложка пока используют стандартную систему Telegram. Для собственной обложки и синхронизации статусов нужен сервер.",
+                "Серверная база готова. После настройки Telegram-бота и подключения аккаунта включим синхронизацию профиля и статусов.",
                 null);
 
         addSection(context, layout, "3. Ghost Mode",
@@ -121,6 +144,91 @@ public class AnigramCustomizationActivity extends BaseFragment {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         params.setMargins(dp(16), 0, dp(16), dp(9));
         parent.addView(card, params);
+    }
+
+
+    private void startServerLogin(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String savedToken = prefs.getString(SESSION_TOKEN, null);
+        if (savedToken != null && !savedToken.isEmpty()) {
+            new android.app.AlertDialog.Builder(context)
+                    .setTitle("Anigram")
+                    .setMessage("Сессия Anigram уже сохранена на этом устройстве. Для повторного подключения создай новую сессию после её завершения.")
+                    .setPositiveButton("Понятно", null)
+                    .show();
+            return;
+        }
+
+        Toast.makeText(context, "Создаём безопасный вход…", Toast.LENGTH_SHORT).show();
+        NETWORK.execute(() -> {
+            try {
+                JSONObject challenge = apiRequest("/auth/challenge", "POST", null);
+                String code = challenge.getString("code");
+                String botLink = challenge.getString("bot_link");
+                AndroidUtilities.runOnUIThread(() -> {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(botLink));
+                        context.startActivity(intent);
+                        Toast.makeText(context, "Нажми Start в боте Anigram. Ожидаем подтверждение…", Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        Toast.makeText(context, "Не удалось открыть Telegram-бота", Toast.LENGTH_LONG).show();
+                    }
+                });
+
+                for (int i = 0; i < 150; i++) {
+                    Thread.sleep(2000);
+                    JSONObject poll = apiRequest("/auth/poll?code=" + code, "GET", null);
+                    if (poll.optBoolean("ok") && poll.has("token")) {
+                        String token = poll.getString("token");
+                        prefs.edit().putString(SESSION_TOKEN, token).apply();
+                        AndroidUtilities.runOnUIThread(() ->
+                                Toast.makeText(context, "Anigram подключён. Сессия сохранена.", Toast.LENGTH_LONG).show());
+                        return;
+                    }
+                }
+                AndroidUtilities.runOnUIThread(() ->
+                        Toast.makeText(context, "Время входа истекло. Попробуй ещё раз.", Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? "Ошибка соединения с сервером" : e.getMessage();
+                AndroidUtilities.runOnUIThread(() ->
+                        new android.app.AlertDialog.Builder(context)
+                                .setTitle("Не удалось подключить Anigram")
+                                .setMessage(message)
+                                .setPositiveButton("Понятно", null)
+                                .show());
+            }
+        });
+    }
+
+    private JSONObject apiRequest(String path, String method, JSONObject body) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(API_BASE + path).openConnection();
+        connection.setRequestMethod(method);
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(20000);
+        connection.setRequestProperty("apikey", SUPABASE_PUBLISHABLE_KEY);
+        connection.setRequestProperty("Accept", "application/json");
+        if (body != null) {
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            byte[] bytes = body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            connection.getOutputStream().write(bytes);
+        }
+        int status = connection.getResponseCode();
+        InputStream stream = status >= 200 && status < 400 ? connection.getInputStream() : connection.getErrorStream();
+        StringBuilder response = new StringBuilder();
+        if (stream != null) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) response.append(line);
+            }
+        }
+        connection.disconnect();
+        JSONObject result = new JSONObject(response.toString().isEmpty() ? "{}" : response.toString());
+        if (status == 202) return result;
+        if (status < 200 || status >= 300) {
+            throw new Exception(result.optString("error", "HTTP " + status));
+        }
+        return result;
     }
 
     private void showDetails(Context context, String title, String details) {
