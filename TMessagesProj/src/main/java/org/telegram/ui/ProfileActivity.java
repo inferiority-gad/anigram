@@ -43,6 +43,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.database.DataSetObserver;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -610,7 +611,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int rowCount;
     private int anigramIdDcRow = -1;
     private ImageView anigramProfileBackground;
-    private static final int ANIGRAM_PROFILE_BACKGROUND_PICKER = 8102;
+    private View anigramProfileGradient;
+    private static final int ANIGRAM_PROFILE_BACKGROUND_PICKER = 9841;
     private static final int ANIGRAM_SET_PROFILE_BACKGROUND = 48;
     private static final int ANIGRAM_RESET_PROFILE_BACKGROUND = 49;
 
@@ -2560,13 +2562,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     picker.addCategory(Intent.CATEGORY_OPENABLE);
                     picker.setType("image/*");
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                     startActivityForResult(picker, ANIGRAM_PROFILE_BACKGROUND_PICKER);
                 } else if (id == ANIGRAM_RESET_PROFILE_BACKGROUND) {
                     File bg = new File(ApplicationLoader.getFilesDirFixed(), "anigram_profile_bg.jpg");
-                    if (bg.exists()) bg.delete();
+                    if (bg.exists() && !bg.delete()) {
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Не удалось удалить фон").show();
+                        return;
+                    }
                     AnigramConfig.clearString("profile_bg_path");
                     applyAnigramProfileBackground();
+                    if (avatarContainer2 != null) avatarContainer2.invalidate();
+                    if (avatarContainer != null) avatarContainer.invalidate();
+                    if (listView != null) listView.invalidate();
                     createActionBarMenu(true);
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Стандартная шапка восстановлена").show();
                 } else if (id == block_contact) {
                     onBlockContactClicked(false);
                 } else if (id == add_contact) {
@@ -5509,10 +5519,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         anigramProfileBackground.setScaleType(ImageView.ScaleType.CENTER_CROP);
         anigramProfileBackground.setVisibility(View.GONE);
         avatarContainer2.addView(anigramProfileBackground, 0, new FrameLayout.LayoutParams(-1, -1));
-        View anigramGradient = new View(context);
-        anigramGradient.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x55000000, 0xDD000000}));
-        anigramGradient.setVisibility(TextUtils.isEmpty(AnigramConfig.getString("profile_bg_path", "")) ? View.GONE : View.VISIBLE);
-        avatarContainer2.addView(anigramGradient, 1, new FrameLayout.LayoutParams(-1, -1));
+        anigramProfileGradient = new View(context);
+        anigramProfileGradient.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x00000000, 0x44000000, 0x99000000}));
+        anigramProfileGradient.setVisibility(TextUtils.isEmpty(AnigramConfig.getString("profile_bg_path", "")) ? View.GONE : View.VISIBLE);
+        avatarContainer2.addView(anigramProfileGradient, 1, new FrameLayout.LayoutParams(-1, -1));
         applyAnigramProfileBackground();
         avatarContainer2.addView(avatarsViewPager);
         avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, 74 + 64));
@@ -13009,24 +13019,74 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (anigramProfileBackground == null) return;
         String saved = AnigramConfig.getString("profile_bg_path", "");
         File file = TextUtils.isEmpty(saved) ? new File(ApplicationLoader.getFilesDirFixed(), "anigram_profile_bg.jpg") : new File(saved);
-        if (file.isFile()) { anigramProfileBackground.setImageURI(Uri.fromFile(file)); anigramProfileBackground.setVisibility(View.VISIBLE); }
-        else { anigramProfileBackground.setImageDrawable(null); anigramProfileBackground.setVisibility(View.GONE); }
+        if (file.isFile()) {
+            anigramProfileBackground.setImageURI(Uri.fromFile(file));
+            anigramProfileBackground.setVisibility(View.VISIBLE);
+            if (anigramProfileGradient != null) anigramProfileGradient.setVisibility(View.VISIBLE);
+        } else {
+            anigramProfileBackground.setImageDrawable(null);
+            anigramProfileBackground.setVisibility(View.GONE);
+            if (anigramProfileGradient != null) anigramProfileGradient.setVisibility(View.GONE);
+        }
+        if (avatarContainer2 != null) avatarContainer2.invalidate();
+        if (avatarContainer != null) avatarContainer.invalidate();
     }
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
         if (requestCode == ANIGRAM_PROFILE_BACKGROUND_PICKER) {
-            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-                Uri uri = data.getData();
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null && getParentActivity() != null) {
+                final Uri uri = data.getData();
+                final android.content.ContentResolver resolver = getParentActivity().getContentResolver();
+                try {
+                    resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignore) {
+                    // Some document providers do not offer persistable grants.
+                }
                 Utilities.globalQueue.postRunnable(() -> {
                     File target = new File(ApplicationLoader.getFilesDirFixed(), "anigram_profile_bg.jpg");
-                    try (java.io.InputStream in = getParentActivity().getContentResolver().openInputStream(uri); java.io.OutputStream out = new FileOutputStream(target)) {
-                        if (in == null || out == null) throw new IllegalStateException();
-                        byte[] buffer = new byte[8192]; int n;
-                        while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
+                    Bitmap bitmap = null;
+                    try {
+                        BitmapFactory.Options bounds = new BitmapFactory.Options();
+                        bounds.inJustDecodeBounds = true;
+                        try (java.io.InputStream boundsStream = resolver.openInputStream(uri)) {
+                            if (boundsStream == null) throw new IllegalStateException("Не удалось открыть изображение");
+                            BitmapFactory.decodeStream(boundsStream, null, bounds);
+                        }
+                        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw new IllegalStateException("Некорректное изображение");
+                        int sampleSize = 1;
+                        int largest = Math.max(bounds.outWidth, bounds.outHeight);
+                        while (largest / sampleSize > 1600) sampleSize *= 2;
+                        BitmapFactory.Options decode = new BitmapFactory.Options();
+                        decode.inSampleSize = sampleSize;
+                        decode.inPreferredConfig = Bitmap.Config.RGB_565;
+                        try (java.io.InputStream imageStream = resolver.openInputStream(uri)) {
+                            if (imageStream == null) throw new IllegalStateException("Не удалось прочитать изображение");
+                            bitmap = BitmapFactory.decodeStream(imageStream, null, decode);
+                        }
+                        if (bitmap == null) throw new IllegalStateException("Не удалось декодировать изображение");
+                        try (FileOutputStream out = new FileOutputStream(target)) {
+                            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)) throw new IllegalStateException("Не удалось сохранить JPEG");
+                            out.flush();
+                        }
                         AnigramConfig.setString("profile_bg_path", target.getAbsolutePath());
-                        AndroidUtilities.runOnUIThread(() -> { applyAnigramProfileBackground(); createActionBarMenu(true); BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Фон профиля установлен").show(); });
-                    } catch (Exception e) { AndroidUtilities.runOnUIThread(() -> BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Ошибка сохранения фона").show()); }
+                        AndroidUtilities.runOnUIThread(() -> {
+                            applyAnigramProfileBackground();
+                            createActionBarMenu(true);
+                            if (avatarContainer2 != null) avatarContainer2.invalidate();
+                            if (avatarContainer != null) avatarContainer.invalidate();
+                            if (listView != null) listView.invalidate();
+                            BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Фон профиля обновлён").show();
+                        });
+                    } catch (OutOfMemoryError error) {
+                        FileLog.e(error);
+                        AndroidUtilities.runOnUIThread(() -> BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Изображение слишком большое").show());
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                        AndroidUtilities.runOnUIThread(() -> BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Ошибка сохранения фона").show());
+                    } finally {
+                        if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+                    }
                 });
             }
             return;
@@ -13609,7 +13669,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         long id = userId != 0 ? userId : -chatId; int dc = 0;
                         if (userId != 0) { TLRPC.User u = getMessagesController().getUser(userId); if (u != null && u.photo != null) dc = u.photo.dc_id; }
                         else { TLRPC.Chat ch = getMessagesController().getChat(chatId); if (ch != null && ch.photo != null) dc = ch.photo.dc_id; }
-                        detailCell.setTextAndValue(Long.toString(id), dc > 0 ? "DC" + dc : "DC —", false);
+                        String dcLabel;
+                        switch (dc) {
+                            case 1: dcLabel = "DC1, Miami, US"; break;
+                            case 2: dcLabel = "DC2, Amsterdam, NL"; break;
+                            case 3: dcLabel = "DC3, Miami, US"; break;
+                            case 4: dcLabel = "DC4, Amsterdam, NL"; break;
+                            case 5: dcLabel = "DC5, Singapore, SG"; break;
+                            default: dcLabel = dc > 0 ? "DC" + dc : "DC —"; break;
+                        }
+                        detailCell.setTextAndValue(Long.toString(id), dcLabel, false);
+                        detailCell.setImage(ContextCompat.getDrawable(getParentActivity(), R.drawable.msg_calendar2), "ID и дата-центр");
+                        detailCell.setImageClickListener(v -> {
+                            AndroidUtilities.addToClipboard(Long.toString(id));
+                            BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.contact_check, "ID скопирован: " + id).show();
+                        });
                     } else if (position == usernameRow) {
                         String username = null;
                         CharSequence text;
