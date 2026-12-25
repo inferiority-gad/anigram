@@ -15,6 +15,7 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.TextCell;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -50,15 +51,13 @@ public class AnigramAdminActivity extends BaseFragment {
         text("ANIGRAM · OWNER PANEL",20,true);
         text("Доступ разрешён только владельцу. Сервер дополнительно проверяет роль OWNER.",14,false);
         heading("СТАТИСТИКА"); stats=text("Загрузка…",14,false);
-        Button refresh=new Button(context); refresh.setText("Обновить"); root.addView(refresh,lp()); refresh.setOnClickListener(v->load());
+        TextCell refresh=new TextCell(context); refresh.setTextAndIcon("Обновить статистику",R.drawable.msg_retry,true); root.addView(refresh,lp()); refresh.setOnClickListener(v->load());
         heading("TON-ПЛАТЕЖИ"); payments=new LinearLayout(context); payments.setOrientation(LinearLayout.VERTICAL); root.addView(payments,lp());
         heading("УПРАВЛЕНИЕ ЗНАЧКАМИ");
         userId=new EditText(context); userId.setSingleLine(true); userId.setInputType(InputType.TYPE_CLASS_TEXT); userId.setHint("Telegram ID, -100… или @username"); root.addView(userId,lp());
         badge=new Spinner(context); badge.setAdapter(new ArrayAdapter<>(context,android.R.layout.simple_spinner_dropdown_item,new String[]{"developer","official","supporter","verified","founder","early_supporter"})); root.addView(badge,lp());
         LinearLayout row=new LinearLayout(context);
-        Button grant=new Button(context); grant.setText("Выдать");
-        Button revoke=new Button(context); revoke.setText("Забрать");
-        row.addView(grant,new LinearLayout.LayoutParams(0,-2,1)); row.addView(revoke,new LinearLayout.LayoutParams(0,-2,1)); root.addView(row,lp());
+        TextCell grant=new TextCell(context); grant.setTextAndIcon("Выдать значок",R.drawable.msg_add,true); root.addView(grant,lp()); TextCell revoke=new TextCell(context); revoke.setTextAndIcon("Забрать значок",R.drawable.msg_delete,false); root.addView(revoke,lp());
         grant.setOnClickListener(v->badgeAction(false)); revoke.setOnClickListener(v->badgeAction(true));
         fragmentView=scroll; load(); return fragmentView;
     }
@@ -93,7 +92,7 @@ public class AnigramAdminActivity extends BaseFragment {
             String id=p.optString("id"), status=p.optString("status","unknown");
             String amount=p.optString("amount_ton",p.optString("ton_amount",p.optString("amount","—")));
             String who=p.optString("telegram_id",p.optString("user_id","—"));
-            Button b=new Button(getParentActivity()); b.setText(amount+" TON · "+status+"\nID: "+who);
+            TextCell b=new TextCell(getParentActivity()); b.setTextAndValue(amount+" TON · "+status,"ID: "+who,true);
             payments.addView(b,lp()); b.setOnClickListener(v->{
                 if(!"pending".equals(status)){Toast.makeText(getParentActivity(),"Платёж уже обработан.",Toast.LENGTH_SHORT).show();return;}
                 new android.app.AlertDialog.Builder(getParentActivity()).setTitle("TON-платёж")

@@ -167,8 +167,11 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.info("История удалённых сообщений и предыдущих версий доступна непосредственно в чате."));
         } else {
             rows.add(Row.header("ВНЕШНИЙ ВИД"));
+            rows.add(Row.info("ПРЕДПРОСМОТР: сообщение удалено · 12:45"));
             rows.add(Row.check("Показывать маркер удалённого сообщения", "custom_deleted_marker", "Отображение локального маркера после подключения Spy Mode."));
-            rows.add(Row.check("Показывать значок Ghost Mode", "custom_ghost_icon", "Быстрый индикатор состояния приватности."));
+            rows.add(Row.check("Полупрозрачные удалёнки", "custom_deleted_translucent", "Снижает непрозрачность удалённых сообщений."));
+            rows.add(Row.check("Статус призрака в списке диалогов", "custom_ghost_icon", "Быстрая кнопка Ghost Mode в шапке чатов."));
+            rows.add(Row.check("Показывать ID и DC в профиле", "custom_profile_id_dc", "Настройка отображения ID и дата-центра профиля."));
             rows.add(Row.info("Параметры интерфейса сохраняются локально."));
         }
         return rows;

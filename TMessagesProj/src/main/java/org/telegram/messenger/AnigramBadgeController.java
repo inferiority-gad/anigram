@@ -65,13 +65,9 @@ public final class AnigramBadgeController {
             return name;
         }
         try {
-            Drawable icon = context.getDrawable(R.drawable.anigram_badge);
+            Drawable icon = context.getDrawable("supporter".equals(code) ? R.drawable.anigram_badge_supporter : R.drawable.anigram_badge);
             if (icon == null) return name;
-            int color = "developer".equals(code) ? 0xFF9B6BFF :
-                    "official".equals(code) ? 0xFF4D9DFF :
-                    "supporter".equals(code) ? 0xFFFFC45C : 0xFF65C9D5;
             icon = icon.mutate();
-            icon.setTint(color);
             int size = AndroidUtilities.dp(16);
             icon.setBounds(0, 0, size, size);
             SpannableStringBuilder out = new SpannableStringBuilder(name);

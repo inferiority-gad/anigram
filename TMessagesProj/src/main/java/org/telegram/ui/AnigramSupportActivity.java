@@ -20,6 +20,9 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.TextCell;
+import org.telegram.ui.Cells.TextInfoPrivacyCell;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -39,7 +42,7 @@ public class AnigramSupportActivity extends BaseFragment {
     private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
     private EditText amountInput, transactionInput;
     private TextView statusView;
-    private String walletAddress = "";
+    private String walletAddress = "UQDWHzn2ykt8z0BE0kMydxj89ttf1wJfIIyEqUcZYDmegfwK";
 
     @Override
     public View createView(Context context) {
@@ -50,67 +53,15 @@ public class AnigramSupportActivity extends BaseFragment {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
         });
 
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(24), AndroidUtilities.dp(20), AndroidUtilities.dp(28));
-        root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
-
-        TextView intro = text(context, "Поддержите разработку Anigram и получите уникальный значок!", 18, true);
-        intro.setGravity(Gravity.CENTER);
-        root.addView(intro, match());
-
-        TextView section = text(context, "ПОДДЕРЖКА (ANIGRAM)", 13, true);
-        section.setPadding(0, AndroidUtilities.dp(28), 0, AndroidUtilities.dp(8));
-        root.addView(section, match());
-
-        amountInput = new EditText(context);
-        amountInput.setSingleLine(true);
-        amountInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        amountInput.setHint("Сумма в TON");
-        root.addView(amountInput, match());
-
-        Button tonkeeper = new Button(context);
-        tonkeeper.setText("◈  Tonkeeper");
-        root.addView(tonkeeper, match());
-        tonkeeper.setOnClickListener(v -> openTonkeeper(context));
-
-        transactionInput = new EditText(context);
-        transactionInput.setSingleLine(true);
-        transactionInput.setHint("Хэш транзакции после оплаты");
-        transactionInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        root.addView(transactionInput, match());
-
-        Button submit = new Button(context);
-        submit.setText("Отправить платёж на проверку");
-        root.addView(submit, match());
-        submit.setOnClickListener(v -> submitPayment(context));
-
-        statusView = text(context, "Загрузка реквизитов…", 13, false);
-        root.addView(statusView, match());
-
-        TextView settings = text(context, "НАСТРОЙКИ", 13, true);
-        settings.setPadding(0, AndroidUtilities.dp(26), 0, AndroidUtilities.dp(8));
-        root.addView(settings, match());
-
-        Button export = new Button(context);
-        export.setText("Экспортировать настройки");
-        root.addView(export, match());
-        export.setOnClickListener(v -> exportSettings(context));
-
-        Button reset = new Button(context);
-        reset.setText("Сбросить настройки Anigram");
-        root.addView(reset, match());
-        reset.setOnClickListener(v -> new android.app.AlertDialog.Builder(context)
-                .setTitle("Сбросить настройки?")
-                .setMessage("Все локальные переключатели Anigram будут возвращены к значениям по умолчанию.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сбросить", (d, w) -> {
-                    context.getSharedPreferences("anigram_config", Context.MODE_PRIVATE).edit().clear().apply();
-                    Toast.makeText(context, "Настройки сброшены", Toast.LENGTH_SHORT).show();
-                }).show());
-
+        LinearLayout root=new LinearLayout(context); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        HeaderCell h=new HeaderCell(context); h.setText("ПОДДЕРЖКА ANIGRAM"); root.addView(h,match());
+        TextCell ton=new TextCell(context); ton.setTextAndIcon("Tonkeeper",R.drawable.msg_ton,true); root.addView(ton,match()); ton.setOnClickListener(v->showPaymentDialog(context));
+        TextInfoPrivacyCell info=new TextInfoPrivacyCell(context); info.setText("TON-кошелёк: "+walletAddress+"\nПосле оплаты отправь хэш транзакции на проверку."); root.addView(info,match());
+        statusView=new TextView(context); statusView.setText("Значок supporter выдаётся после подтверждения платежа."); statusView.setTextSize(13); statusView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText)); statusView.setPadding(AndroidUtilities.dp(16),AndroidUtilities.dp(8),AndroidUtilities.dp(16),AndroidUtilities.dp(8)); root.addView(statusView,match());
+        HeaderCell sh=new HeaderCell(context); sh.setText("НАСТРОЙКИ"); root.addView(sh,match());
+        TextCell export=new TextCell(context); export.setTextAndIcon("Экспортировать настройки",R.drawable.msg_share,true); root.addView(export,match()); export.setOnClickListener(v->exportSettings(context));
+        TextCell reset=new TextCell(context); reset.setTextAndIcon("Сбросить настройки Anigram",R.drawable.msg_delete,false); root.addView(reset,match()); reset.setOnClickListener(v->new android.app.AlertDialog.Builder(context).setTitle("Сбросить настройки?").setMessage("Все локальные переключатели будут сброшены.").setNegativeButton("Отмена",null).setPositiveButton("Сбросить",(dialog,which)->{context.getSharedPreferences("anigram_config",Context.MODE_PRIVATE).edit().clear().apply();Toast.makeText(context,"Настройки сброшены",Toast.LENGTH_SHORT).show();}).show());
         fragmentView = root;
-        loadWallet(context);
         return fragmentView;
     }
 
@@ -126,6 +77,7 @@ public class AnigramSupportActivity extends BaseFragment {
         });
     }
 
+    private void showPaymentDialog(Context context) { LinearLayout form=new LinearLayout(context); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(AndroidUtilities.dp(20),AndroidUtilities.dp(8),AndroidUtilities.dp(20),0); amountInput=new EditText(context); amountInput.setSingleLine(true); amountInput.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL); amountInput.setHint("Сумма в TON"); form.addView(amountInput,match()); transactionInput=new EditText(context); transactionInput.setSingleLine(true); transactionInput.setHint("Хэш транзакции"); form.addView(transactionInput,match()); new android.app.AlertDialog.Builder(context).setTitle("Поддержать Anigram").setView(form).setPositiveButton("Открыть Tonkeeper",(d,w)->openTonkeeper(context)).setNeutralButton("Отправить хэш",(d,w)->submitPayment(context)).setNegativeButton("Закрыть",null).show(); }
     private void openTonkeeper(Context context) {
         if (walletAddress.isEmpty()) {
             Toast.makeText(context, "Реквизиты поддержки пока не настроены.", Toast.LENGTH_LONG).show();
@@ -138,7 +90,7 @@ public class AnigramSupportActivity extends BaseFragment {
             String telegramId = String.valueOf(UserConfig.getInstance(currentAccount).getClientUserId());
             Uri payment = new Uri.Builder().scheme("ton").authority("transfer").appendPath(walletAddress)
                     .appendQueryParameter("amount", nano)
-                    .appendQueryParameter("text", "Anigram supporter " + telegramId).build();
+                    .appendQueryParameter("text", "anigram_" + telegramId).build();
             context.startActivity(new Intent(Intent.ACTION_VIEW, payment));
         } catch (NumberFormatException e) {
             amountInput.setError("Введи корректную сумму TON (до 9 знаков после запятой)");

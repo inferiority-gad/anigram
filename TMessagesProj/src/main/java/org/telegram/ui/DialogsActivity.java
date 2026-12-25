@@ -3006,6 +3006,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private Drawable premiumStar;
 
     public void updateStatus(TLRPC.User user, boolean animated) {
+        if (!onlySelect && folderId == 0 && communityId == 0 && TextUtils.isEmpty(searchString) && actionBar != null) actionBar.setTitle("Anigram");
         if (dialogStoriesCell != null) {
             dialogStoriesCell.updateStatus(user, animated);
         }
@@ -3223,6 +3224,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
+        if (!onlySelect && folderId == 0 && communityId == 0) { ActionBarMenuItem ghostToggle = menu.addItem(9001, R.drawable.ghost); ghostToggle.setContentDescription("Переключить Ghost Mode"); ghostToggle.setOnClickListener(v -> { android.content.SharedPreferences prefs=getParentActivity().getSharedPreferences("anigram_config",Context.MODE_PRIVATE); boolean enabled=!prefs.getBoolean("ghost_mode_enabled",false); prefs.edit().putBoolean("ghost_mode_enabled",enabled).apply(); ghostToggle.setAlpha(enabled?1f:0.55f); BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check,enabled?"Ghost Mode включён":"Ghost Mode выключен").show(); }); ghostToggle.setAlpha(AnigramSettingsActivity.enabled(context,"ghost_mode_enabled")?1f:0.55f); }
         searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true, false);
         searchItem.setOnClickListener(v -> {
             showSearch(true, false, true);
