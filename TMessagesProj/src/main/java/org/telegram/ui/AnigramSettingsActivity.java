@@ -186,7 +186,6 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.info("Сохраняются только события и версии сообщений, которые приложение успело получить. Вложения, история чтения и история онлайн пока не поддерживаются."));
         } else {
             rows.add(Row.header("ПРОФИЛЬ"));
-            String savedBackground = context.getSharedPreferences(PROFILE_CUSTOM_PREFS, Context.MODE_PRIVATE).getString(PROFILE_BACKGROUND_URI, null);
             rows.add(Row.shadow());
             rows.add(Row.header("ВНЕШНИЙ ВИД"));
             rows.add(Row.info("ПРЕДПРОСМОТР: сообщение удалено · 12:45"));
