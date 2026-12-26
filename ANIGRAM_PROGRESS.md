@@ -148,3 +148,11 @@ Requested stages and verified state at audit:
 - The signed-in user's profile hero loads the saved image with downsampling; if no image is selected or it becomes unavailable, the theme-appropriate Sakura background is restored.
 - Added a reset action to return to Sakura. Settings are stored locally and do not affect other profiles or Telegram media tabs.
 - CI and runtime verification are pending; do not mark the picker as device-tested until it is exercised on Android.
+
+
+## Profile implementation — stage 4: Anigram card accent
+
+- Added a subtle 1dp violet outline to the existing rounded information cards on the signed-in user's profile.
+- The outline uses a fixed low-alpha Anigram accent and leaves Telegram theme-derived card fills, row layout, click behavior, other users' profiles, and native media tabs unchanged.
+- This is a visual-only refinement; contrast and appearance in light/dark/AMOLED themes require on-device review.
+- CI verification is pending for this commit.

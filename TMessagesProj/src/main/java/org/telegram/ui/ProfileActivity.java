@@ -13488,6 +13488,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             GradientDrawable background = new GradientDrawable();
             background.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
             background.setCornerRadius(dp(14));
+            background.setStroke(dp(1), 0x339B6DFF);
             view.setBackground(background);
         }
 
