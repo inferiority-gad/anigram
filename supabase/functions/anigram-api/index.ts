@@ -421,12 +421,13 @@ Deno.serve(async (req: Request) => {
           const telegramResult = await telegramResponse.json();
           const peer = telegramResult?.result;
           if (!telegramResponse.ok || !telegramResult?.ok || !peer?.id
-              || !["channel", "supergroup", "group"].includes(peer.type)
               || String(peer.username || "").toLowerCase() !== username.toLowerCase()) {
             return reply(404, { ok: false, error: "The official Telegram resource could not be verified" });
           }
           targetId = String(peer.id);
-          if (!targetId.startsWith("-")) return reply(400, { ok: false, error: "Official resources must resolve to a Telegram chat or channel" });
+          if (!/^-?[0-9]+$/.test(targetId) || targetId === "0") {
+            return reply(400, { ok: false, error: "The official Telegram resource returned an invalid peer ID" });
+          }
         }
 
         if (targetId.startsWith("-")) {
