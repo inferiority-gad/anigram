@@ -14412,7 +14412,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMessageContentAsRead(MessageObject messageObject) {
-        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+        // Preserve secret-chat read acknowledgements: Telegram uses them to start TTL/self-destruct timers.
+        if (isAnigramPrivacyEnabled("ghost_no_read") && !DialogObject.isEncryptedDialog(messageObject.getDialogId())) {
             return;
         }
         if (messageObject.scheduled) {
