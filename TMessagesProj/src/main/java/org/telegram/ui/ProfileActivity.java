@@ -2550,50 +2550,99 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (!myProfile || getContext() == null || avatarContainer2 == null) {
             return;
         }
-        getContext().getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
-                .edit().remove("profile_background_uri").apply();
+        Context context = getContext();
+        File savedFile = new File(context.getFilesDir(), "anigram_profile_background.img");
+        if (savedFile.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            savedFile.delete();
+        }
+        context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                .edit().remove("profile_background_file").remove("profile_background_uri").apply();
         int fallback = Theme.isCurrentThemeDark() ? R.drawable.anigram_profile_sakura : R.drawable.anigram_profile_sakura_light;
         avatarContainer2.setBackgroundResource(fallback);
         BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Фон профиля возвращён к сакуре").show();
     }
 
-    private void applyAnigramProfileBackground(Context context) {
-        int fallback = Theme.isCurrentThemeDark() ? R.drawable.anigram_profile_sakura : R.drawable.anigram_profile_sakura_light;
-        String savedUri = context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE).getString("profile_background_uri", null);
-        if (savedUri == null || savedUri.isEmpty()) {
-            avatarContainer2.setBackgroundResource(fallback);
-            return;
-        }
-        android.graphics.Bitmap bitmap = null;
-        try {
-            Uri uri = Uri.parse(savedUri);
-            android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            try (java.io.InputStream stream = context.getContentResolver().openInputStream(uri)) {
-                android.graphics.BitmapFactory.decodeStream(stream, null, bounds);
+    private boolean saveAnigramProfileBackground(Context context, Uri uri) {
+        File target = new File(context.getFilesDir(), "anigram_profile_background.img");
+        File temporary = new File(context.getFilesDir(), "anigram_profile_background.tmp");
+        long copied = 0;
+        try (java.io.InputStream input = context.getContentResolver().openInputStream(uri);
+             java.io.OutputStream output = new java.io.FileOutputStream(temporary)) {
+            if (input == null) {
+                throw new IllegalStateException("Unable to open selected image");
             }
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-                throw new IllegalArgumentException("Unsupported profile background image");
-            }
-            android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
-            int sample = 1;
-            while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2;
-            options.inSampleSize = sample;
-            options.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
-            options.inDither = true;
-            try (java.io.InputStream stream = context.getContentResolver().openInputStream(uri)) {
-                if (stream == null) {
-                    throw new IllegalStateException("Unable to open profile background image");
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                copied += count;
+                if (copied > 20L * 1024L * 1024L) {
+                    throw new IllegalArgumentException("Profile background image is too large");
                 }
-                bitmap = android.graphics.BitmapFactory.decodeStream(stream, null, options);
+                output.write(buffer, 0, count);
             }
+            output.flush();
         } catch (Exception e) {
             FileLog.e(e);
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return false;
+        }
+
+        android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(temporary.getAbsolutePath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return false;
+        }
+        if (target.exists() && !target.delete()) {
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return false;
+        }
+        if (!temporary.renameTo(target)) {
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return false;
+        }
+        context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                .edit().putString("profile_background_file", target.getAbsolutePath())
+                .remove("profile_background_uri").apply();
+        return true;
+    }
+
+    private void applyAnigramProfileBackground(Context context) {
+        if (avatarContainer2 == null) {
+            return;
+        }
+        int fallback = Theme.isCurrentThemeDark() ? R.drawable.anigram_profile_sakura : R.drawable.anigram_profile_sakura_light;
+        String savedPath = context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                .getString("profile_background_file", null);
+        android.graphics.Bitmap bitmap = null;
+        if (savedPath != null && !savedPath.isEmpty()) {
+            File file = new File(savedPath);
+            if (file.isFile()) {
+                android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeFile(savedPath, bounds);
+                if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                    android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+                    int sample = 1;
+                    while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2;
+                    options.inSampleSize = sample;
+                    options.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
+                    options.inDither = true;
+                    bitmap = android.graphics.BitmapFactory.decodeFile(savedPath, options);
+                }
+            }
         }
         if (bitmap != null) {
             avatarContainer2.setBackground(new BitmapDrawable(context.getResources(), bitmap));
         } else {
-            context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE).edit().remove("profile_background_uri").apply();
+            context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                    .edit().remove("profile_background_file").remove("profile_background_uri").apply();
             avatarContainer2.setBackgroundResource(fallback);
         }
     }
@@ -13078,17 +13127,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
         if (requestCode == ANIGRAM_PROFILE_BACKGROUND_REQUEST) {
             if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null && getContext() != null && myProfile) {
-                Uri uri = data.getData();
-                try {
-                    final int takeFlags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
-                    getContext().getContentResolver().takePersistableUriPermission(uri, takeFlags);
-                    getContext().getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
-                            .edit().putString("profile_background_uri", uri.toString()).apply();
-                    applyAnigramProfileBackground(getContext());
+                Context context = getContext();
+                if (saveAnigramProfileBackground(context, data.getData())) {
+                    applyAnigramProfileBackground(context);
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Фон профиля Anigram обновлён").show();
-                } catch (Exception e) {
-                    FileLog.e(e);
-                    BulletinFactory.of(this).createErrorBulletin("Не удалось сохранить выбранное изображение").show();
+                } else {
+                    BulletinFactory.of(this).createErrorBulletin("Не удалось сохранить изображение. Выберите другой файл (до 20 МБ).").show();
                 }
             }
             return;
