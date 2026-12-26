@@ -5,6 +5,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
@@ -36,12 +37,15 @@ public class AnigramSpyHistoryActivity extends BaseFragment {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(24));
         content.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        ScrollView scrollView = new ScrollView(context);
+        scrollView.setFillViewport(true);
+        scrollView.addView(content, new ScrollView.LayoutParams(-1, -2));
         TextView loading = new TextView(context);
         loading.setText("Загрузка локальной истории…");
         loading.setTextSize(14);
         loading.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         content.addView(loading, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(48)));
-        fragmentView = content;
+        fragmentView = scrollView;
         loadHistory();
         return fragmentView;
     }
