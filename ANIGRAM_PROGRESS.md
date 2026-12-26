@@ -262,3 +262,11 @@ Requested stages and verified state at audit:
 
 - Clarified the Anigram profile technical row label: its DC value comes from the profile photo's `dc_id`, not a verified account/server location. The UI now labels it as the photo data center to avoid implying it identifies the user's current location.
 - Native Telegram Bio and username rows remain in place; the Bio editor opens Telegram's existing UserInfoActivity. No fake profile fields were added.
+
+## Spy Mode source audit — 2026-12-26
+
+- Rechecked the current message-edit interception in `MessagesController`: previous text is captured from the in-memory message only when its dialog ID matches; otherwise the storage fallback reads the matching `messages_v2` row for that dialog and message ID.
+- Rechecked deletion capture in `MessagesStorage`: records only successfully deserialized incoming messages, skips configured excluded dialogs, and keeps a local deleted-message record. This remains best-effort and depends on the client receiving the deletion update while the original message row is still available.
+- The history viewer queries both local tables, sorts by event date descending, and displays at most 200 combined entries. This is a display limit, not a retention/cleanup policy; older records can remain in the local database.
+- The viewer supports text selection and tap-to-copy. It does not yet navigate back to the original chat/message or provide per-entry deletion controls.
+- These findings are source-level only. Actual capture, persistence after restart, export, and UI behavior still require installation and device testing. Spy Mode is not a server-side archive and cannot recover events the client never received.
