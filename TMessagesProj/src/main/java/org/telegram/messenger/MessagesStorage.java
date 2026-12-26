@@ -5026,6 +5026,7 @@ public class MessagesStorage extends BaseController {
         if (dialogId == 0) return;
         storageQueue.postRunnable(() -> {
             SQLitePreparedStatement statement = null;
+            boolean saved = false;
             try {
                 if (excluded) {
                     statement = database.executeFast("INSERT OR IGNORE INTO anigram_spy_exceptions(dialog_id) VALUES(?)");
@@ -5034,10 +5035,13 @@ public class MessagesStorage extends BaseController {
                 }
                 statement.bindLong(1, dialogId);
                 statement.step();
+                saved = true;
             } catch (Exception e) {
                 checkSQLException(e);
             } finally { if (statement != null) statement.dispose(); }
-            AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.run(); });
+            if (saved) {
+                AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.run(); });
+            }
         });
     }
 
