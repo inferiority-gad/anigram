@@ -5267,7 +5267,7 @@ public class MessagesStorage extends BaseController {
                         String oldText = null;
                         try {
                             TLRPC.Message oldMessage = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                            if (oldMessage != null) {
+                            if (oldMessage != null && !oldMessage.out) {
                                 oldMessage.readAttachPath(data, getUserConfig().getClientUserId());
                                 oldText = oldMessage.message;
                             }
