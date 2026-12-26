@@ -334,3 +334,8 @@ Requested stages and verified state at audit:
 ### Spy Mode — scope wording audit
 - Settings now describe deleted-message and edit-history capture as local text capture for ordinary messages already available to the client.
 - The UI explicitly says coverage of secret chats, scheduled messages, and special message modes is not confirmed; attachments, read history, and online history are not supported.
+
+### Spy Mode — export integrity checks
+- Export now runs SQLite `PRAGMA integrity_check` against the generated database and aborts if the result is not `ok`.
+- On Android 10+, publishing the completed file in Downloads now checks the MediaStore update result; a failed publish is reported as an error and the pending item is cleaned up.
+- These are source-level safeguards. Opening the exported database in a separate SQLite viewer and confirming its contents still requires device testing.
