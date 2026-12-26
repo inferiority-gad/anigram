@@ -5311,10 +5311,10 @@ public class MessagesStorage extends BaseController {
             try {
                 cursor = database.queryFinalized(
                         "SELECT dialog_id, message_id, history_text, history_date, edited FROM (" +
-                        "SELECT dialog_id, message_id, message_text AS history_text, deleted_at AS history_date, 0 AS edited FROM anigram_deleted_messages " +
+                        "SELECT dialog_id, message_id, message_text AS history_text, deleted_at AS history_date, 0 AS edited, rowid AS history_order FROM anigram_deleted_messages " +
                         "UNION ALL " +
-                        "SELECT dialog_id, message_id, old_text AS history_text, edit_date AS history_date, 1 AS edited FROM anigram_message_edits" +
-                        ") ORDER BY history_date DESC, edited DESC, dialog_id DESC, message_id DESC LIMIT 200");
+                        "SELECT dialog_id, message_id, old_text AS history_text, edit_date AS history_date, 1 AS edited, rowid AS history_order FROM anigram_message_edits" +
+                        ") ORDER BY history_date DESC, edited DESC, dialog_id DESC, message_id DESC, history_order DESC LIMIT 200");
                 while (cursor.next()) {
                     items.add(new AnigramSpyHistoryItem(
                             cursor.longValue(0),
