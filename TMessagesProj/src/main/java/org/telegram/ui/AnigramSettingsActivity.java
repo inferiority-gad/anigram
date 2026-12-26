@@ -316,7 +316,8 @@ public class AnigramSettingsActivity extends BaseFragment {
                     }
                     ContentValues ready = new ContentValues();
                     ready.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                    context.getContentResolver().update(pendingExportUri, ready, null, null);
+                    int published = context.getContentResolver().update(pendingExportUri, ready, null, null);
+                    if (published <= 0) throw new IllegalStateException("Не удалось завершить сохранение файла в Downloads");
                     pendingExportUri = null;
                 } else {
                     File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
