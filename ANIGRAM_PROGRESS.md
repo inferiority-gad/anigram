@@ -220,3 +220,5 @@ Requested stages and verified state at audit:
 - Updated Ghost Mode descriptions to match the inspected code: typing suppression is checked in the shared sendTyping path, including secret chats; read-receipt suppression blocks the main client read paths but does not promise universal invisibility and still needs device testing.
 - Wrapped Spy Mode history in a scroll container so users can reach older entries instead of only seeing the first screenful.
 - Source changes committed; verify with CI and on-device testing before marking these flows complete.
+
+- Spy Mode history entries now support text selection and one-tap copying; the history screen remains scrollable.
