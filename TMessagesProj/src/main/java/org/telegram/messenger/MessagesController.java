@@ -14454,7 +14454,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMentionMessageAsRead(int mid, long channelId, long did) {
-        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+        if (isAnigramPrivacyEnabled("ghost_no_read") && !DialogObject.isEncryptedDialog(did)) {
             return;
         }
         getMessagesStorage().markMentionMessageAsRead(-channelId, mid, did);
