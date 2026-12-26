@@ -339,3 +339,7 @@ Requested stages and verified state at audit:
 - Export now runs SQLite `PRAGMA integrity_check` against the generated database and aborts if the result is not `ok`.
 - On Android 10+, publishing the completed file in Downloads now checks the MediaStore update result; a failed publish is reported as an error and the pending item is cleaned up.
 - These are source-level safeguards. Opening the exported database in a separate SQLite viewer and confirming its contents still requires device testing.
+
+### Spy Mode — failed export cleanup
+- If export creation or SQLite integrity validation fails, the temporary database is closed and the incomplete cache file is deleted before the error callback is delivered.
+- This prevents a partial export from being mistaken for a completed backup or accumulating in the app cache. Device-level failure-path testing remains outstanding.
