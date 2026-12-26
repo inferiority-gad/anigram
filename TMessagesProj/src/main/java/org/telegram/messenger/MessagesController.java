@@ -18619,7 +18619,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
 
                 long anigramEditDialogId = MessageObject.getDialogId(message);
-                if (isAnigramPrivacyEnabled("spy_edit_history")) {
+                if (!message.out && isAnigramPrivacyEnabled("spy_edit_history")) {
                     int editDate = message.edit_date != 0 ? message.edit_date : message.date;
                     MessageObject previousMessage = dialogMessagesByIds.get(message.id);
                     if (previousMessage != null && previousMessage.messageOwner != null
