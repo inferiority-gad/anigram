@@ -382,3 +382,8 @@ Requested stages and verified state at audit:
 ### Spy Mode — exclusion lookup fail-closed behavior
 - If the local exclusion table cannot be queried, Spy capture now skips the event instead of treating the chat as not excluded. This prioritizes honoring a user's exclusion choice over retaining additional history during a database error.
 - The settings screen continues to report exclusion-list read failures separately; persistence and database-error behavior still need device-level verification.
+
+
+### Spy Mode — outgoing edit-history exclusion
+- Both the in-memory edit capture path and the database fallback now skip outgoing messages. This keeps the edit-history feature limited to incoming message text, matching the deleted-message capture policy.
+- This is a source-level guard; incoming/outgoing edit behavior still needs device verification.
