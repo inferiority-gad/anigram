@@ -85,9 +85,10 @@ public class AnigramAdminActivity extends BaseFragment {
         else for(int i=0;i<payments.length();i++){
             JSONObject p=payments.optJSONObject(i); if(p==null)continue;
             String id=p.optString("id"), status=p.optString("status","unknown");
+            String txHash=p.optString("transaction_hash","не указан");
             String amount=formatTon(paymentAmountTon(p));
             String who=p.optString("telegram_id",p.optString("user_id","—"));
-            rows.add(Row.payment(amount+" · "+who, "Статус: "+status+" · "+id,id,status,amount,who));
+            rows.add(Row.payment(amount+" · "+who, "Статус: "+status+" · заявка "+id,id,status,amount,who,txHash));
         }
         if(adapter!=null) adapter.notifyDataSetChanged();
     }
@@ -233,12 +234,12 @@ public class AnigramAdminActivity extends BaseFragment {
         }
     }
     private static class Row{
-        int type,icon;String title,value,action,id,status,amount,who;
+        int type,icon;String title,value,action,id,status,amount,who,txHash;
         static Row header(String t){Row r=new Row();r.type=0;r.title=t;return r;}
         static Row detail(String t,String v){return detail(t,v,null);}
         static Row detail(String t,String v,String a){Row r=new Row();r.type=1;r.title=t;r.value=v;r.action=a;return r;}
         static Row action(String t,int i,String a){Row r=new Row();r.type=3;r.title=t;r.icon=i;r.action=a;return r;}
         static Row info(String t){Row r=new Row();r.type=4;r.title=t;return r;}
-        static Row payment(String t,String v,String id,String status,String amount,String who){Row r=new Row();r.type=2;r.title=t;r.value=v;r.action="payment";r.id=id;r.status=status;r.amount=amount;r.who=who;return r;}
+        static Row payment(String t,String v,String id,String status,String amount,String who,String txHash){Row r=new Row();r.type=2;r.title=t;r.value=v;r.action="payment";r.id=id;r.status=status;r.amount=amount;r.who=who;r.txHash=txHash;return r;}
     }
 }
