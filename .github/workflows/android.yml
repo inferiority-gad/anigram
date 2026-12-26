@@ -19,6 +19,23 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-cleanup: on-success
+      - name: Install ccache
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache
+          ccache --set-config=max_size=2G
+          ccache --show-config
+      - name: Restore native compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: anigram-ccache-${{ runner.os }}-ndk-27.2-${{ hashFiles('TMessagesProj/jni/**') }}
+          restore-keys: |
+            anigram-ccache-${{ runner.os }}-ndk-27.2-
       - name: Insert API keys
         run: |
           F=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
@@ -32,7 +49,10 @@ jobs:
       - name: Build
         run: |
           chmod +x gradlew
-          ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon
+          export CCACHE_DIR="$HOME/.cache/ccache"\n          ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --build-cache --parallel
+      - name: Show native compiler cache statistics
+        if: always()
+        run: ccache --show-stats || true
       - uses: actions/upload-artifact@v4
         with:
           name: anigram-apk

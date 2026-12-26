@@ -147,7 +147,6 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.nav("Режим Призрака", "Ghost Mode · приватность", "ghost", R.drawable.ghost));
             rows.add(Row.nav("Шпион", "Spy Mode · локальная история", "spy", R.drawable.msg_edit));
             rows.add(Row.nav("Кастомизация", "Внешний вид Anigram", "custom", R.drawable.msg_palette));
-            rows.add(Row.nav("Основные настройки мода", "Реклама, Premium и звонки", "general", R.drawable.msg_settings));
             rows.add(Row.nav("Поддержка и Другое", "Поддержать Anigram и настройки", "support", R.drawable.msg_settings));
             rows.add(Row.shadow());
             rows.add(Row.header("Сервис"));

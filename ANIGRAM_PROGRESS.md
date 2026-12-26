@@ -393,3 +393,16 @@ Requested stages and verified state at audit:
 - Verified the update-processing order for edit-history fallback: the previous message is read from `messages_v2` and the capture task is posted to the storage queue while updates are being processed; the updated message batch is queued for `putMessages` later in the same processing flow. The FIFO storage queue therefore reads the prior row before it is replaced in this path.
 - Verified ordinary message deletion queues `markAnigramMessagesAsDeleted` immediately before the regular `markMessagesAsDeleted` operation, preserving capture-before-delete ordering on the same storage queue.
 - These are source-order checks; device-level tests with real incoming edits/deletions are still required.
+
+
+## Build pipeline and dialogs Ghost toggle — 2026-12-26
+
+- Added Gradle dependency/build caching to the Anigram APK workflow and a persistent ccache for Android NDK/CMake compiler outputs. CMake routes C/C++ compilation through ccache so unchanged native translation units can be reused on later builds.
+- The target branch uses the APK workflow as its single build gate; the duplicate generic CI workflow no longer launches a second full Android build for this branch.
+- Removed the empty “Основные настройки мода” entry from the main Anigram settings list.
+- Rewired the dialogs-header Ghost icon to toggle the three implemented Ghost controls (online, typing, and ordinary-chat read receipts) together instead of changing the unused `ghost_mode_enabled` preference.
+- Story-view stealth remains unimplemented. The Ghost network controls require device testing.
+- Profile source retains Telegram's phone, username, About and native media tabs, plus the optional Anigram ID/photo-DC row. Sakura is attached to the self-profile header container. The custom background picker was rolled back after earlier result-routing failures; custom selection/reset remains outstanding.
+- The payment submission endpoint currently records TON transaction hashes as pending and does not independently query the TON blockchain. Admin authorization is checked server-side, but automatic on-chain payment verification is not complete.
+- Spy Mode stores local deleted/edit text history and exposes a history viewer/export. It does not yet render deleted-message markers inline in chats. Capture and UI need runtime validation.
+- This commit is a build-pipeline and correctness pass, not completion of every requested visual/runtime feature. Do not label the baseline finished until the remaining items are implemented and verified.

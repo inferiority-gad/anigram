@@ -3228,7 +3228,27 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
-        if (!onlySelect && folderId == 0 && communityId == 0 && org.telegram.messenger.AnigramConfig.getBoolean("custom_ghost_icon", true)) { ActionBarMenuItem ghostToggle = menu.addItem(9001, R.drawable.ghost); ghostToggle.setContentDescription("Переключить Ghost Mode"); ghostToggle.setOnClickListener(v -> { android.content.SharedPreferences prefs=getParentActivity().getSharedPreferences("anigram_config",Context.MODE_PRIVATE); boolean enabled=!prefs.getBoolean("ghost_mode_enabled",false); prefs.edit().putBoolean("ghost_mode_enabled",enabled).apply(); ghostToggle.setAlpha(enabled?1f:0.55f); BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check,enabled?"Ghost Mode включён":"Ghost Mode выключен").show(); }); ghostToggle.setAlpha(AnigramSettingsActivity.enabled(context,"ghost_mode_enabled")?1f:0.55f); }
+        if (!onlySelect && folderId == 0 && communityId == 0) {
+            ActionBarMenuItem ghostToggle = menu.addItem(9001, R.drawable.ghost);
+            ghostToggle.setContentDescription("Переключить Ghost Mode");
+            android.content.SharedPreferences ghostPrefs = context.getSharedPreferences("anigram_config", Context.MODE_PRIVATE);
+            boolean ghostActive = ghostPrefs.getBoolean("ghost_no_online", false)
+                    && ghostPrefs.getBoolean("ghost_no_typing", false)
+                    && ghostPrefs.getBoolean("ghost_no_read", false);
+            ghostToggle.setAlpha(ghostActive ? 1f : 0.55f);
+            ghostToggle.setOnClickListener(v -> {
+                android.content.SharedPreferences prefs = getParentActivity().getSharedPreferences("anigram_config", Context.MODE_PRIVATE);
+                boolean enable = !(prefs.getBoolean("ghost_no_online", false)
+                        && prefs.getBoolean("ghost_no_typing", false)
+                        && prefs.getBoolean("ghost_no_read", false));
+                prefs.edit().putBoolean("ghost_no_online", enable)
+                        .putBoolean("ghost_no_typing", enable)
+                        .putBoolean("ghost_no_read", enable).apply();
+                ghostToggle.setAlpha(enable ? 1f : 0.55f);
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check,
+                        enable ? "Ghost Mode включён" : "Ghost Mode выключен").show();
+            });
+        }
         searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true, false);
         searchItem.setOnClickListener(v -> {
             showSearch(true, false, true);
