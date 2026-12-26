@@ -1,6 +1,7 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -114,8 +115,8 @@ public class CustomizationActivity extends BaseFragment {
         HeaderCell settingsHeader = new HeaderCell(context);
         settingsHeader.setText("НАСТРОЙКИ ПРЕДПРОСМОТРА");
         root.addView(settingsHeader, match());
-        addSwitch(root, context, "Показывать метку в предпросмотре", "custom_deleted_marker", true);
-        addSwitch(root, context, "Полупрозрачный предпросмотр", "custom_deleted_translucent", false);
+        addSwitch(root, context, "Показывать метку удаления в чатах", "custom_deleted_marker", true);
+        addSwitch(root, context, "Полупрозрачные удалённые сообщения", "custom_deleted_translucent", false);
         addSwitch(root, context, "Показывать ID и DC в профиле", "custom_profile_id_dc", true);
 
         TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
@@ -131,6 +132,9 @@ public class CustomizationActivity extends BaseFragment {
         toggle.setText(title);
         toggle.setTextSize(14);
         toggle.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        int[][] states = new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}};
+        toggle.setThumbTintList(new ColorStateList(states, new int[]{0xFF8654E8, 0xFF9E9E9E}));
+        toggle.setTrackTintList(new ColorStateList(states, new int[]{0x668654E8, 0x669E9E9E}));
         toggle.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(10), AndroidUtilities.dp(4), AndroidUtilities.dp(10));
         toggle.setChecked(AnigramConfig.getBoolean(key, defaultValue));
         toggle.setOnCheckedChangeListener((button, checked) -> {
