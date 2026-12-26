@@ -275,7 +275,10 @@ public class AnigramSettingsActivity extends BaseFragment {
     private void setSpyException(long dialogId, boolean excluded) {
         Context context = getParentActivity();
         MessagesStorage.getInstance(currentAccount).setAnigramSpyException(dialogId, excluded, () -> {
-            if (context != null) Toast.makeText(context, excluded ? "Чат добавлен в исключения" : "Чат удалён из исключений", Toast.LENGTH_SHORT).show();
+            if (context != null) {
+                Toast.makeText(context, excluded ? "Чат добавлен в исключения" : "Чат удалён из исключений", Toast.LENGTH_SHORT).show();
+                if (isAdded()) showSpyExceptions();
+            }
         });
     }
 
