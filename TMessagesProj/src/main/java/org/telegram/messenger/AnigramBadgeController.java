@@ -125,16 +125,25 @@ public final class AnigramBadgeController {
             if (code != null) CACHE.put(peerId, code);
         }
         if (builtin != null && context != null) context.getSharedPreferences("anigram_badges", Context.MODE_PRIVATE).edit().putString(String.valueOf(peerId), builtin).apply();
-        if ("none".equals(code)) return name;
-        if (code == null) {
+
+        boolean localPremium = peerId == UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId()
+                && AnigramConfig.isEnabled("general_local_premium");
+        CharSequence result = name;
+        if (!"none".equals(code) && code == null) {
             load(context == null ? null : context.getApplicationContext(), peerId, changed);
-            return name;
+        } else if (code != null && !"none".equals(code)) {
+            try {
+                int role = badgeRole(code);
+                if (role >= 0) result = appendBadge(result, role);
+            } catch (Exception ignored) { }
         }
+        if (localPremium) result = appendBadge(result, org.telegram.ui.Components.AnigramBadgeDrawable.LOCAL_PREMIUM);
+        return result;
+    }
+
+    private static CharSequence appendBadge(CharSequence name, int role) {
         try {
-            int role = badgeRole(code);
-            if (role < 0) return name;
             Drawable icon = new org.telegram.ui.Components.AnigramBadgeDrawable(role, AndroidUtilities.dp(18));
-            if (icon == null) return name;
             icon = icon.mutate();
             int size = AndroidUtilities.dp(18);
             icon.setBounds(0, 0, size, size);
