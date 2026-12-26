@@ -223,8 +223,12 @@ public class AnigramSettingsActivity extends BaseFragment {
     private void showSpyExceptions() {
         Context context = getParentActivity();
         if (context == null) return;
-        MessagesStorage.getInstance(currentAccount).getAnigramSpyExceptions(ids -> {
+        MessagesStorage.getInstance(currentAccount).getAnigramSpyExceptions((ids, error) -> {
             if (!isAdded() || getParentActivity() != context) return;
+            if (error != null) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Не удалось загрузить исключения: " + error).show();
+                return;
+            }
             String[] labels = new String[ids.size()];
             for (int i = 0; i < ids.size(); i++) labels[i] = DialogObject.getName(ids.get(i)) + "  (" + ids.get(i) + ")";
             android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context).setTitle("Исключения Spy Mode");
@@ -275,12 +279,14 @@ public class AnigramSettingsActivity extends BaseFragment {
 
     private void setSpyException(long dialogId, boolean excluded) {
         Context context = getParentActivity();
-        MessagesStorage.getInstance(currentAccount).setAnigramSpyException(dialogId, excluded, () -> {
+        MessagesStorage.getInstance(currentAccount).setAnigramSpyException(dialogId, excluded, saved -> {
             if (!isAdded() || context == null || getParentActivity() != context) return;
-            if (context != null) {
-                Toast.makeText(context, excluded ? "Чат добавлен в исключения" : "Чат удалён из исключений", Toast.LENGTH_SHORT).show();
-                if (isAdded()) showSpyExceptions();
+            if (!saved) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Не удалось сохранить исключение Spy Mode").show();
+                return;
             }
+            Toast.makeText(context, excluded ? "Чат добавлен в исключения" : "Чат удалён из исключений", Toast.LENGTH_SHORT).show();
+            showSpyExceptions();
         });
     }
 
