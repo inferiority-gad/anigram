@@ -1734,6 +1734,9 @@ public class DatabaseMigrationHelper {
             newDatabase.executeFast("PRAGMA journal_size_limit = 10485760").stepThis().dispose();
 
             MessagesStorage.createTables(newDatabase);
+            newDatabase.executeFast("CREATE TABLE IF NOT EXISTS anigram_message_edits (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, old_text TEXT NOT NULL, edit_date INTEGER NOT NULL)").stepThis().dispose();
+            newDatabase.executeFast("CREATE TABLE IF NOT EXISTS anigram_deleted_messages (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message_text TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY(dialog_id, message_id))").stepThis().dispose();
+            newDatabase.executeFast("CREATE TABLE IF NOT EXISTS anigram_spy_exceptions (dialog_id INTEGER PRIMARY KEY)").stepThis().dispose();
             newDatabase.executeFast("ATTACH DATABASE \"" + oldDatabaseFile.getAbsolutePath() + "\" AS old;").stepThis().dispose();
 
             int version = newDatabase.executeInt("PRAGMA old.user_version");
