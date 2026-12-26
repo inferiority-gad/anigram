@@ -541,7 +541,10 @@ public class MessagesStorage extends BaseController {
             "emoji_groups",
             "poll_votes_mentions",
             "poll_votes_mentions_topics",
-            "ephemeral_messages"
+            "ephemeral_messages",
+            "anigram_message_edits",
+            "anigram_deleted_messages",
+            "anigram_spy_exceptions"
     };
 
     public static void createTables(SQLiteDatabase database) throws SQLiteException {
