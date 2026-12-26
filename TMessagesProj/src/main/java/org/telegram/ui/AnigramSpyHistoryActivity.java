@@ -5,6 +5,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.ScrollView;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -79,6 +80,7 @@ public class AnigramSpyHistoryActivity extends BaseFragment {
                 body.setText(item.text == null || item.text.isEmpty() ? "（без текста）" : item.text);
                 body.setTextSize(14);
                 body.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                body.setTextIsSelectable(true);
                 LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(-1, -2);
                 bodyParams.topMargin = AndroidUtilities.dp(6);
                 card.addView(body, bodyParams);
@@ -91,6 +93,10 @@ public class AnigramSpyHistoryActivity extends BaseFragment {
                 card.addView(meta, metaParams);
                 LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
                 cardParams.bottomMargin = AndroidUtilities.dp(8);
+                card.setOnClickListener(v -> {
+                    AndroidUtilities.addToClipboard(item.text == null ? "" : item.text);
+                    Toast.makeText(getParentActivity(), "Текст скопирован", Toast.LENGTH_SHORT).show();
+                });
                 content.addView(card, cardParams);
             }
         });
