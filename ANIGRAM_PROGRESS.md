@@ -289,3 +289,9 @@ Requested stages and verified state at audit:
 - Confirmed the Ghost Mode and Spy Mode switches read and write the same `anigram_config` SharedPreferences namespace used by the feature code, with `apply()` persistence.
 - Removed an obsolete click-handler branch for a `ghost_mode_enabled` key that no longer exists in the visible settings rows. Current individual privacy switches now simply persist their own value and refresh their row.
 - This is a source-level wiring check only; settings surviving process death/relaunch and each feature's runtime behavior still need device verification.
+
+## Own profile details — 2026-12-26
+
+- Added the Anigram ID / profile-photo data-center row to the account owner's own profile screen, controlled by the existing `custom_profile_id_dc` preference.
+- The row reuses the existing profile-cell binder and copy-ID action; it does not create or fabricate profile data. Native Telegram username and bio rows remain unchanged.
+- Needs APK/device verification to confirm placement and rendering in the account owner's profile view.
