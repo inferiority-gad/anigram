@@ -348,3 +348,8 @@ Requested stages and verified state at audit:
 - Loading the exclusion list now returns an explicit error instead of presenting a database read failure as an empty list.
 - Adding/removing an exclusion now reports success or failure to the settings UI; the success toast and list refresh happen only after the database operation succeeds.
 - This closes a misleading-UI path. Runtime persistence across process restart still requires device testing.
+
+### Spy Mode — history read error handling
+- History loading now returns database read errors separately from a genuinely empty history.
+- The history screen displays an explicit load-error message instead of telling the user there are no records when SQLite failed.
+- Ordering remains newest-first with the existing 200-entry screen limit; device-level date/time and persistence checks remain outstanding.
