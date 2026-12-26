@@ -377,3 +377,8 @@ Requested stages and verified state at audit:
 ### Spy Mode edit-history empty previous text consistency
 - Aligned the in-memory edit-capture path with the database fallback: a non-null previous message text is now retained even when it is empty, so edits from an empty-text state are not silently omitted by one capture path.
 - This records text state only; it does not preserve media payloads or prove that every Telegram edit event reaches the client.
+
+
+### Spy Mode — exclusion lookup fail-closed behavior
+- If the local exclusion table cannot be queried, Spy capture now skips the event instead of treating the chat as not excluded. This prioritizes honoring a user's exclusion choice over retaining additional history during a database error.
+- The settings screen continues to report exclusion-list read failures separately; persistence and database-error behavior still need device-level verification.
