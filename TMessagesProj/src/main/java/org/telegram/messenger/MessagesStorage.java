@@ -4994,17 +4994,20 @@ public class MessagesStorage extends BaseController {
 
     private boolean isAnigramSpyExcludedInternal(long dialogId) {
         SQLiteCursor cursor = null;
+        SQLitePreparedStatement statement = null;
         try {
-            cursor = database.queryFinalized("SELECT 1 FROM anigram_spy_exceptions WHERE dialog_id = " + dialogId + " LIMIT 1");
+            statement = database.executeFast("SELECT 1 FROM anigram_spy_exceptions WHERE dialog_id = ? LIMIT 1");
+            statement.bindLong(1, dialogId);
+            cursor = statement.query();
             return cursor.next();
         } catch (Exception e) {
             checkSQLException(e);
             return false;
         } finally {
             if (cursor != null) cursor.dispose();
+            if (statement != null) statement.dispose();
         }
     }
-
     public interface AnigramSpyExceptionsCallback { void onLoaded(ArrayList<Long> dialogIds); }
     public interface AnigramSpyExportCallback { void onComplete(java.io.File file, String error); }
 
