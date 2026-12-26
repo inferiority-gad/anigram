@@ -5090,7 +5090,12 @@ public class MessagesStorage extends BaseController {
                 exportDatabase.close(); exportDatabase = null;
                 AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onComplete(destination, null); });
             } catch (Exception e) {
-                if (exportDatabase != null) try { exportDatabase.close(); } catch (Exception ignored) { }
+                if (exportDatabase != null) {
+                    try { exportDatabase.close(); } catch (Exception ignored) { }
+                }
+                if (destination.exists() && !destination.delete()) {
+                    FileLog.e("Anigram Spy export: failed to remove incomplete temporary database");
+                }
                 final String message = e.getMessage() == null ? "Ошибка экспорта" : e.getMessage();
                 AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onComplete(null, message); });
             }
