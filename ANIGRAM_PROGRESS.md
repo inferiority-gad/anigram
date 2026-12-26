@@ -362,3 +362,8 @@ Requested stages and verified state at audit:
 ### Spy Mode — missing timestamp display
 - History entries with a non-positive timestamp now display “дата неизвестна” instead of a misleading January 1970 date. Valid Unix-second timestamps continue to use the device's localized date/time format.
 - This is a display fallback only; it does not change stored timestamps or infer missing dates.
+
+
+### Spy Mode — stable ordering for same-timestamp edits
+- Extended the history query's tie-break sequence with each source table's SQLite `rowid`. Multiple edit versions for the same dialog/message and identical edit timestamp now have a stable insertion-order tie-break, rather than relying on SQLite's unspecified row order.
+- Newest-first timestamp ordering, event-type/dialog/message tie-breaks, and the 200-row display cap are unchanged.
