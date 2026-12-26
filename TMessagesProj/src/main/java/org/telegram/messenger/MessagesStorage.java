@@ -5001,7 +5001,8 @@ public class MessagesStorage extends BaseController {
             return cursor.next();
         } catch (Exception e) {
             checkSQLException(e);
-            return false;
+            // If the exception list cannot be read, do not capture data: fail closed.
+            return true;
         } finally {
             if (cursor != null) cursor.dispose();
             if (statement != null) statement.dispose();
