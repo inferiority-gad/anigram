@@ -54,7 +54,7 @@ import java.io.OutputStream;
 
 public class AnigramSettingsActivity extends BaseFragment {
     public static final String PREFS = "anigram_config";
-    private static final int HEADER = 0, INFO = 1, NAV = 2, CHECK = 3, HERO = 4, SHADOW = 5, SLIDER = 6;
+    private static final int HEADER = 0, INFO = 1, NAV = 2, CHECK = 3, HERO = 4, SHADOW = 5, SLIDER = 6, STATUS = 7;
     private static final String PRIVATE_PREFS = "anigram_private";
     private static final String SESSION_TOKEN = "session_token";
     private final String screen;
@@ -91,13 +91,23 @@ public class AnigramSettingsActivity extends BaseFragment {
         actionBar.setAllowOverlayTitle(false);
         actionBar.setTitle(title());
         actionBar.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefault));
+        org.telegram.ui.ActionBar.ActionBarMenu menu = actionBar.createMenu();
+        if ("main".equals(screen)) menu.addItem(1, R.drawable.msg_info);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
-            @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
+            @Override public void onItemClick(int id) {
+                if (id == -1) finishFragment();
+                else if (id == 1 && getParentActivity() != null) {
+                    new android.app.AlertDialog.Builder(getParentActivity())
+                            .setTitle("Anigram v1.0")
+                            .setMessage("Anigram for Android\nNext-Gen Client")
+                            .setPositiveButton("Закрыть", null).show();
+                }
+            }
         });
 
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        root.setBackgroundColor(isDarkTheme(context) ? 0xFF090A0F : Theme.getColor(Theme.key_windowBackgroundGray));
         if ("main".equals(screen)) {
             EditText search = new EditText(context);
             search.setSingleLine(true);
@@ -128,7 +138,14 @@ public class AnigramSettingsActivity extends BaseFragment {
         return fragmentView;
     }
 
+    private static boolean isDarkTheme(Context context) {
+        int color = Theme.getColor(Theme.key_windowBackgroundWhite);
+        double brightness = (0.299 * android.graphics.Color.red(color) + 0.587 * android.graphics.Color.green(color) + 0.114 * android.graphics.Color.blue(color)) / 255.0;
+        return brightness < 0.5;
+    }
+
     private String title() {
+        if ("main".equals(screen)) return "Настройки Anigram";
         switch (screen) {
             case "ghost": return "Ghost Mode";
             case "spy": return "Spy Mode";
@@ -143,25 +160,22 @@ public class AnigramSettingsActivity extends BaseFragment {
         ArrayList<Row> rows = new ArrayList<>();
         if ("main".equals(screen)) {
             rows.add(Row.hero());
-            rows.add(Row.header("Категории"));
-            rows.add(Row.nav("Режим Призрака", "Ghost Mode · приватность", "ghost", R.drawable.ghost));
-            rows.add(Row.nav("Шпион", "Spy Mode · локальная история", "spy", R.drawable.msg_edit));
-            rows.add(Row.nav("Кастомизация", "Внешний вид Anigram", "custom", R.drawable.msg_palette));
-            rows.add(Row.nav("Основные функции", "Локальный Premium и фильтр рекламы", "general", R.drawable.msg_settings));
-            rows.add(Row.nav("Поддержка и Другое", "Поддержать Anigram и настройки", "support", R.drawable.msg_settings));
-            rows.add(Row.shadow());
-            rows.add(Row.header("Сервис"));
-            rows.add(Row.nav("Сервер Anigram", hasServerSession(context) ? "Подключён" : "Подключить", "server", R.drawable.msg_bot));
+            rows.add(Row.status(hasServerSession(context)));
+            rows.add(Row.nav("Режим Призрака", "Невидимка, отложенное чтение", "ghost", R.drawable.ghost));
+            rows.add(Row.nav("Шпион (Spy Mode)", "Сохранение удалёнок и истории правок", "spy", R.drawable.msg_edit));
+            rows.add(Row.nav("Кастомизация", "Темы, размытие, внешний вид", "custom", R.drawable.msg_palette));
+            rows.add(Row.nav("Основные настройки мода", "Локальный Premium, отключение рекламы", "general", R.drawable.msg_settings));
+            rows.add(Row.nav("Поддержка и Другое", "Поддержка проекта, экспорт и сброс", "support", R.drawable.msg_settings));
             if (isOwner()) {
                 rows.add(Row.shadow());
                 rows.add(Row.header("Управление"));
-                rows.add(Row.nav("Owner Panel", "Только владелец", "admin", R.drawable.msg_admins));
+                rows.add(Row.nav("Owner Panel", "Управление значками и заявками поддержки", "admin", R.drawable.msg_admins));
             }
             rows.add(Row.shadow());
             rows.add(Row.header("Ссылки"));
-            rows.add(Row.nav("Канал", "@anigram_official", "link_channel", R.drawable.msg_bot));
-            rows.add(Row.nav("Чат", "@anigramchat", "link_chat", R.drawable.msg_bot));
-            rows.add(Row.nav("Релизы", "@AnigramReleases", "link_releases", R.drawable.msg_bot));
+            rows.add(Row.nav("Официальный канал", "@anigram_official", "link_channel", R.drawable.msg_bot));
+            rows.add(Row.nav("Чат сообщества", "@anigramchat", "link_chat", R.drawable.msg_bot));
+            rows.add(Row.nav("Канал релизов", "@AnigramReleases", "link_releases", R.drawable.msg_bot));
         } else if ("ghost".equals(screen)) {
             rows.add(Row.header("ПРИВАТНОСТЬ"));
             rows.add(Row.check("Скрывать статус «в сети»", "ghost_no_online", "Останавливает регулярные запросы обновления статуса «в сети». Последний статус может сохраняться на стороне Telegram до истечения серверного тайм-аута; мгновенная невидимость не гарантируется. Telegram может не скрыть уже активный статус мгновенно."));
@@ -205,7 +219,7 @@ public class AnigramSettingsActivity extends BaseFragment {
 
     private void onRowClick(int position) {
         Row row = adapter.items.get(position);
-        if (row.type == NAV) {
+        if (row.type == NAV || row.type == STATUS) {
             if ("ghost".equals(row.target)) presentFragment(new GhostModeActivity());
             else if ("spy".equals(row.target)) presentFragment(new SpyModeActivity());
             else if ("custom".equals(row.target)) presentFragment(new CustomizationActivity());
@@ -359,6 +373,7 @@ public class AnigramSettingsActivity extends BaseFragment {
         String title, detail, key, target;
         int icon;
         static Row hero() { Row r = new Row(); r.type = HERO; return r; }
+        static Row status(boolean connected) { Row r = new Row(); r.type = STATUS; r.title = connected ? "Подключён к серверу" : "Подключить сервер"; r.detail = connected ? "connected" : "disconnected"; r.target = "server"; return r; }
         static Row header(String t) { Row r = new Row(); r.type = HEADER; r.title = t; return r; }
         static Row shadow() { Row r = new Row(); r.type = SHADOW; return r; }
         static Row info(String t) { Row r = new Row(); r.type = INFO; r.title = t; return r; }
@@ -397,7 +412,7 @@ public class AnigramSettingsActivity extends BaseFragment {
         @Override public int getItemCount() { return items.size(); }
         @Override public int getItemViewType(int position) { return items.get(position).type; }
         @Override public boolean isEnabled(RecyclerView.ViewHolder holder) {
-            return holder.getItemViewType() == NAV || holder.getItemViewType() == CHECK;
+            return holder.getItemViewType() == NAV || holder.getItemViewType() == CHECK || holder.getItemViewType() == STATUS;
         }
 
         @Override public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int type) {
@@ -409,19 +424,23 @@ public class AnigramSettingsActivity extends BaseFragment {
                 hero.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(24), AndroidUtilities.dp(16), AndroidUtilities.dp(22));
 
                 FrameLayout logoHolder = new FrameLayout(context);
-                logoHolder.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(20), Theme.getColor(Theme.key_windowBackgroundWhite)));
-                LinearLayout.LayoutParams holderParams = new LinearLayout.LayoutParams(AndroidUtilities.dp(72), AndroidUtilities.dp(72));
+                GradientDrawable logoBg = new GradientDrawable();
+                logoBg.setColor(0xFF090A0F);
+                logoBg.setCornerRadius(AndroidUtilities.dp(22));
+                logoBg.setStroke(AndroidUtilities.dp(2), 0xFF7B5CFF);
+                logoHolder.setBackground(logoBg);
+                LinearLayout.LayoutParams holderParams = new LinearLayout.LayoutParams(AndroidUtilities.dp(88), AndroidUtilities.dp(88));
                 holderParams.bottomMargin = AndroidUtilities.dp(9);
                 hero.addView(logoHolder, holderParams);
 
                 ImageView logo = new ImageView(context);
                 logo.setImageResource(R.drawable.anigram_logo);
                 logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                logoHolder.addView(logo, new FrameLayout.LayoutParams(AndroidUtilities.dp(60), AndroidUtilities.dp(60), Gravity.CENTER));
+                logoHolder.addView(logo, new FrameLayout.LayoutParams(AndroidUtilities.dp(76), AndroidUtilities.dp(76), Gravity.CENTER));
 
                 TextView name = new TextView(context);
                 name.setText("Anigram");
-                name.setTextSize(22);
+                name.setTextSize(24);
                 name.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
                 name.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
                 name.setGravity(Gravity.CENTER);
@@ -430,7 +449,7 @@ public class AnigramSettingsActivity extends BaseFragment {
                 hero.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
                 TextView version = new TextView(context);
-                version.setText("Anigram for Android • v1.0");
+                version.setText("v1.0 • Next-Gen Client");
                 version.setTextSize(13);
                 version.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
                 version.setGravity(Gravity.CENTER);
@@ -440,6 +459,25 @@ public class AnigramSettingsActivity extends BaseFragment {
                 versionParams.topMargin = AndroidUtilities.dp(4);
                 hero.addView(version, versionParams);
                 view = hero;
+            } else if (type == STATUS) {
+                LinearLayout pill = new LinearLayout(context);
+                pill.setGravity(Gravity.CENTER);
+                pill.setOrientation(LinearLayout.HORIZONTAL);
+                pill.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(8), AndroidUtilities.dp(14), AndroidUtilities.dp(8));
+                View dot = new View(context);
+                GradientDrawable dotBg = new GradientDrawable();
+                dotBg.setShape(GradientDrawable.OVAL);
+                dotBg.setColor(0xFF35C979);
+                dot.setBackground(dotBg);
+                pill.addView(dot, new LinearLayout.LayoutParams(AndroidUtilities.dp(7), AndroidUtilities.dp(7)));
+                TextView label = new TextView(context);
+                label.setTextSize(12);
+                label.setTextColor(0xFFE3E6F0);
+                label.setPadding(AndroidUtilities.dp(8), 0, 0, 0);
+                label.setIncludeFontPadding(false);
+                pill.addView(label, new LinearLayout.LayoutParams(-2, -2));
+                pill.setTag(new Object[]{dot, label});
+                view = pill;
             } else if (type == HEADER) {
                 view = new HeaderCell(context);
             } else if (type == SHADOW) {
@@ -463,17 +501,17 @@ public class AnigramSettingsActivity extends BaseFragment {
                 LinearLayout item = new LinearLayout(context);
                 item.setGravity(Gravity.CENTER_VERTICAL);
                 item.setOrientation(LinearLayout.HORIZONTAL);
-                item.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(10), AndroidUtilities.dp(18), AndroidUtilities.dp(10));
+                item.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
                 FrameLayout iconBox = new FrameLayout(context);
                 GradientDrawable tile = new GradientDrawable();
-                tile.setColor(0xFF8654E8);
-                tile.setCornerRadius(AndroidUtilities.dp(12));
+                tile.setColor(0xFF221C3A);
+                tile.setCornerRadius(AndroidUtilities.dp(11));
                 iconBox.setBackground(tile);
                 ImageView icon = new ImageView(context);
                 icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 icon.setColorFilter(android.graphics.Color.WHITE);
                 iconBox.addView(icon, new FrameLayout.LayoutParams(AndroidUtilities.dp(24), AndroidUtilities.dp(24), Gravity.CENTER));
-                item.addView(iconBox, new LinearLayout.LayoutParams(AndroidUtilities.dp(42), AndroidUtilities.dp(42)));
+                item.addView(iconBox, new LinearLayout.LayoutParams(AndroidUtilities.dp(38), AndroidUtilities.dp(38)));
                 LinearLayout texts = new LinearLayout(context);
                 texts.setOrientation(LinearLayout.VERTICAL);
                 texts.setPadding(AndroidUtilities.dp(14), 0, 0, 0);
@@ -502,6 +540,23 @@ public class AnigramSettingsActivity extends BaseFragment {
                 ((HeaderCell) view).setText(row.title);
             } else if (view instanceof TextInfoPrivacyCell) {
                 ((TextInfoPrivacyCell) view).setText(row.title);
+            } else if (row.type == STATUS && view instanceof LinearLayout) {
+                Object[] statusParts = (Object[]) view.getTag();
+                TextView label = (TextView) statusParts[1];
+                boolean connected = "connected".equals(row.detail);
+                label.setText(row.title);
+                GradientDrawable dotBg = new GradientDrawable();
+                dotBg.setShape(GradientDrawable.OVAL);
+                dotBg.setColor(connected ? 0xFF35C979 : 0xFF4C8DFF);
+                ((View) statusParts[0]).setBackground(dotBg);
+                GradientDrawable pillBg = new GradientDrawable();
+                pillBg.setColor(isDarkTheme(context) ? 0xFF141923 : 0xFFF1F3F8);
+                pillBg.setCornerRadius(AndroidUtilities.dp(20));
+                pillBg.setStroke(AndroidUtilities.dp(1), isDarkTheme(context) ? 0xFF263244 : 0xFFD9DFEA);
+                view.setBackground(pillBg);
+                RecyclerView.LayoutParams pillParams = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                pillParams.setMargins(0, AndroidUtilities.dp(2), 0, AndroidUtilities.dp(12));
+                view.setLayoutParams(pillParams);
             } else if (row.type == NAV && view instanceof LinearLayout) {
                 Object[] parts = (Object[]) view.getTag();
                 FrameLayout iconBox = (FrameLayout) parts[0];
@@ -516,9 +571,14 @@ public class AnigramSettingsActivity extends BaseFragment {
                 tile.setColor(tileColor);
                 tile.setCornerRadius(AndroidUtilities.dp(12));
                 iconBox.setBackground(tile);
-                view.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(18), Theme.getColor(Theme.key_windowBackgroundWhite)));
+                GradientDrawable cardBg = new GradientDrawable();
+                cardBg.setColor(isDarkTheme(context) ? 0xFF13151F : 0xFFFFFFFF);
+                cardBg.setCornerRadius(AndroidUtilities.dp(16));
+                cardBg.setStroke(AndroidUtilities.dp(1), isDarkTheme(context) ? 0xFF2B2545 : 0xFFE5E7EF);
+                if ("admin".equals(row.target)) cardBg.setStroke(AndroidUtilities.dp(1), 0xFFB78B35);
+                view.setBackground(cardBg);
                 RecyclerView.LayoutParams cardParams = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                cardParams.setMargins(AndroidUtilities.dp(12), AndroidUtilities.dp(4), AndroidUtilities.dp(12), AndroidUtilities.dp(4));
+                cardParams.setMargins(AndroidUtilities.dp(16), AndroidUtilities.dp(3), AndroidUtilities.dp(16), AndroidUtilities.dp(7));
                 view.setLayoutParams(cardParams);
             } else if (view instanceof TextCell) {
                 TextCell cell = (TextCell) view;

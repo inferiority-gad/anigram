@@ -560,10 +560,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public void setTitle(CharSequence value) {
+        if (value != null && "Telegram".contentEquals(value)) value = "Anigram";
         setTitle(value, null);
     }
 
     public void setTitle(CharSequence value, Drawable rightDrawable) {
+        if (value != null && "Telegram".contentEquals(value)) value = "Anigram";
         if (value != null && titleTextView[0] == null) {
             createTitleTextView(0);
         }

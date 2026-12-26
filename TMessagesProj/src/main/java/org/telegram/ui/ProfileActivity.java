@@ -5768,7 +5768,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 String badgeText;
                 if (localPremium) badgeText = "Локальный Premium Anigram включён для этого профиля. Это только визуальный статус: он не активирует Telegram Premium, серверные возможности или ограничения Telegram.";
                 else if ("developer".equals(badgeCode)) badgeText = "Этот пользователь является главным разработчиком Anigram.";
-                else if ("official".equals(badgeCode)) badgeText = DialogObject.getName(badgePeerId) + " является официальным ресурсом Anigram.";
+                else if ("official".equals(badgeCode)) badgeText = "Этот ресурс является официальным каналом или чатом Anigram.";
                 else if ("founder".equals(badgeCode)) badgeText = "Этот пользователь отмечен как основатель Anigram.";
                 else if ("verified".equals(badgeCode)) badgeText = "Этот профиль подтверждён системой значков Anigram.";
                 else if ("tester".equals(badgeCode)) badgeText = "Этот пользователь является официальным тестировщиком Anigram.";
@@ -5778,7 +5778,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 int badgeRole = localPremium ? org.telegram.ui.Components.AnigramBadgeDrawable.LOCAL_PREMIUM : "supporter".equals(badgeCode) ? 3 : "tester".equals(badgeCode) ? 2 : "official".equals(badgeCode) ? 1 : "verified".equals(badgeCode) ? 4 : "founder".equals(badgeCode) ? 5 : "early_supporter".equals(badgeCode) ? 6 : 0;
                 org.telegram.ui.Components.AnigramBadgeDrawable badgeDrawable = new org.telegram.ui.Components.AnigramBadgeDrawable(badgeRole, dp(24));
                 badgeDrawable.setBounds(0, 0, dp(32), dp(32));
-                BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(badgeDrawable, DialogObject.getName(badgePeerId), badgeText).show();
+                BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.info, badgeText).show();
             });
             nameTextView[a].setEllipsizeByGradient(true);
             if (a == 1) {
@@ -12358,8 +12358,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateEditColorIcon();
                 if (myProfile) {
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
-                    otherItem.addSubItem(ANIGRAM_PROFILE_BACKGROUND_PICK, R.drawable.msg_gallery, "Выбрать фон профиля Anigram");
-                    otherItem.addSubItem(ANIGRAM_PROFILE_BACKGROUND_RESET, R.drawable.msg_delete, "Вернуть фон-сакуру");
                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
                     updateItemsUsername();
                 }
