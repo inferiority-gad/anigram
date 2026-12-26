@@ -353,3 +353,7 @@ Requested stages and verified state at audit:
 - History loading now returns database read errors separately from a genuinely empty history.
 - The history screen displays an explicit load-error message instead of telling the user there are no records when SQLite failed.
 - Ordering remains newest-first with the existing 200-entry screen limit; device-level date/time and persistence checks remain outstanding.
+
+### Spy Mode — history presentation polish
+- Empty-text history entries retain their explicit “без текста” label but no longer show a copy action that would copy an empty string.
+- History ordering now has deterministic tie-breakers for records with the same timestamp, while keeping newest entries first and the 200-entry limit.
