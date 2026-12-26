@@ -2572,11 +2572,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             try (java.io.InputStream stream = context.getContentResolver().openInputStream(uri)) {
                 android.graphics.BitmapFactory.decodeStream(stream, null, bounds);
             }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                throw new IllegalArgumentException("Unsupported profile background image");
+            }
             android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
             int sample = 1;
-            while (bounds.outWidth / sample > 2048 || bounds.outHeight / sample > 2048) sample *= 2;
+            while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2;
             options.inSampleSize = sample;
+            options.inPreferredConfig = android.graphics.Bitmap.Config.RGB_565;
+            options.inDither = true;
             try (java.io.InputStream stream = context.getContentResolver().openInputStream(uri)) {
+                if (stream == null) {
+                    throw new IllegalStateException("Unable to open profile background image");
+                }
                 bitmap = android.graphics.BitmapFactory.decodeStream(stream, null, options);
             }
         } catch (Exception e) {

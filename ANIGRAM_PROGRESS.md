@@ -172,3 +172,11 @@ Requested stages and verified state at audit:
 - Kept card fills theme-derived and preserved existing row types, dimensions, click handling, other-user profiles, and native media tabs.
 - This is a small visual refinement, not completion of the full mockup. Light/dark/AMOLED appearance and scroll behavior still require on-device review.
 - CI must pass for this commit before proceeding.
+
+
+## Profile implementation — stage 7: background image memory safety
+
+- Reduced the maximum decoded profile-background dimension from 2048px to 1600px.
+- Decode custom profile backgrounds using RGB_565 with dithering to reduce bitmap memory use.
+- Reject invalid image dimensions and handle a null content stream explicitly; existing fallback-to-Sakura behavior remains in place.
+- This protects the custom background feature from unnecessarily large bitmap allocations. CI and real-device gallery/rotation checks remain required.
