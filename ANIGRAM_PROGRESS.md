@@ -212,3 +212,11 @@ Requested stages and verified state at audit:
 - Removed the nonfunctional Ghost Mode chat-list icon toggle from Customization. The deleted-message marker and translucency controls are now explicitly labeled as preview-only; profile ID/DC remains a real profile display setting.
 - Confirmed Spy Mode history capture is connected to message update/deletion processing and is stored locally. Coverage remains limited to events the client receives and text content; it is not a server-side archive.
 - CI has been triggered by the code commits. Each newer push may cancel an older queued build; only the latest run for the current branch head should be treated as authoritative.
+
+
+## 2026-12-26 — settings honesty and Spy history usability
+
+- Removed the inactive Local Premium and ad-blocking switches from General settings. They had no verified runtime implementation and were misleading as working controls.
+- Updated Ghost Mode descriptions to match the inspected code: typing suppression is checked in the shared sendTyping path, including secret chats; read-receipt suppression blocks the main client read paths but does not promise universal invisibility and still needs device testing.
+- Wrapped Spy Mode history in a scroll container so users can reach older entries instead of only seeing the first screenful.
+- Source changes committed; verify with CI and on-device testing before marking these flows complete.
