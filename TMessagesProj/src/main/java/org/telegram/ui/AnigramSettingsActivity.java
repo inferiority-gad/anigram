@@ -224,6 +224,7 @@ public class AnigramSettingsActivity extends BaseFragment {
         Context context = getParentActivity();
         if (context == null) return;
         MessagesStorage.getInstance(currentAccount).getAnigramSpyExceptions(ids -> {
+            if (!isAdded() || getParentActivity() != context) return;
             String[] labels = new String[ids.size()];
             for (int i = 0; i < ids.size(); i++) labels[i] = DialogObject.getName(ids.get(i)) + "  (" + ids.get(i) + ")";
             android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(context).setTitle("Исключения Spy Mode");
@@ -275,6 +276,7 @@ public class AnigramSettingsActivity extends BaseFragment {
     private void setSpyException(long dialogId, boolean excluded) {
         Context context = getParentActivity();
         MessagesStorage.getInstance(currentAccount).setAnigramSpyException(dialogId, excluded, () -> {
+            if (!isAdded() || context == null || getParentActivity() != context) return;
             if (context != null) {
                 Toast.makeText(context, excluded ? "Чат добавлен в исключения" : "Чат удалён из исключений", Toast.LENGTH_SHORT).show();
                 if (isAdded()) showSpyExceptions();
@@ -287,6 +289,10 @@ public class AnigramSettingsActivity extends BaseFragment {
         if (context == null) return;
         File temp = new File(context.getCacheDir(), "anigram_spy.db");
         MessagesStorage.getInstance(currentAccount).exportAnigramSpyDatabase(temp, (file, error) -> {
+            if (!isAdded() || getParentActivity() != context) {
+                if (file != null) file.delete();
+                return;
+            }
             if (error != null || file == null) {
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Не удалось экспортировать базу: " + (error == null ? "ошибка" : error)).show();
                 return;
