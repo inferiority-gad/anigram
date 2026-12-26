@@ -47,8 +47,15 @@ public class AnigramSpyHistoryActivity extends BaseFragment {
         loading.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         content.addView(loading, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(48)));
         fragmentView = scrollView;
-        loadHistory();
         return fragmentView;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (content != null) {
+            loadHistory();
+        }
     }
 
     private void loadHistory() {
