@@ -59,12 +59,12 @@ public class AnigramSpyHistoryActivity extends BaseFragment {
     }
 
     private void loadHistory() {
-        MessagesStorage.getInstance(currentAccount).getAnigramSpyHistory(items -> {
+        MessagesStorage.getInstance(currentAccount).getAnigramSpyHistory((items, error) -> {
             if (content == null || getParentActivity() == null) return;
             content.removeAllViews();
-            if (items.isEmpty()) {
+            if (error != null || items.isEmpty()) {
                 TextView empty = new TextView(getParentActivity());
-                empty.setText("История пока пуста. Новые события будут сохраняться после включения соответствующих параметров Spy Mode.");
+                empty.setText(error != null ? "Не удалось загрузить историю: " + error : "История пока пуста. Новые события будут сохраняться после включения соответствующих параметров Spy Mode.");
                 empty.setTextSize(14);
                 empty.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
                 empty.setPadding(0, AndroidUtilities.dp(12), 0, AndroidUtilities.dp(12));
