@@ -228,7 +228,7 @@ public class AnigramSettingsActivity extends BaseFragment {
         Context context = getParentActivity();
         if (context == null) return;
         MessagesStorage.getInstance(currentAccount).getAnigramSpyExceptions((ids, error) -> {
-            if (!isAdded() || getParentActivity() != context) return;
+            if (context == null || getParentActivity() != context) return;
             if (error != null) {
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Не удалось загрузить исключения: " + error).show();
                 return;
@@ -284,7 +284,7 @@ public class AnigramSettingsActivity extends BaseFragment {
     private void setSpyException(long dialogId, boolean excluded) {
         Context context = getParentActivity();
         MessagesStorage.getInstance(currentAccount).setAnigramSpyException(dialogId, excluded, saved -> {
-            if (!isAdded() || context == null || getParentActivity() != context) return;
+            if (context == null || getParentActivity() != context) return;
             if (!saved) {
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Не удалось сохранить исключение Spy Mode").show();
                 return;
@@ -299,7 +299,7 @@ public class AnigramSettingsActivity extends BaseFragment {
         if (context == null) return;
         File temp = new File(context.getCacheDir(), "anigram_spy.db");
         MessagesStorage.getInstance(currentAccount).exportAnigramSpyDatabase(temp, (file, error) -> {
-            if (!isAdded() || getParentActivity() != context) {
+            if (context == null || getParentActivity() != context) {
                 if (file != null) file.delete();
                 return;
             }
