@@ -385,10 +385,7 @@ public class MessagesStorage extends BaseController {
                     }
                 }
             }
-            database.executeFast("CREATE TABLE IF NOT EXISTS anigram_message_edits (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, old_text TEXT NOT NULL, edit_date INTEGER NOT NULL)").stepThis().dispose();
-            database.executeFast("CREATE INDEX IF NOT EXISTS anigram_message_edits_lookup ON anigram_message_edits(dialog_id, message_id, edit_date)").stepThis().dispose();
-            database.executeFast("CREATE TABLE IF NOT EXISTS anigram_deleted_messages (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message_text TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY(dialog_id, message_id))").stepThis().dispose();
-            database.executeFast("CREATE TABLE IF NOT EXISTS anigram_spy_exceptions (dialog_id INTEGER PRIMARY KEY)").stepThis().dispose();
+            ensureAnigramSpyTables();
             databaseCreated = true;
         } catch (Exception e) {
             FileLog.e(e);
@@ -434,6 +431,13 @@ public class MessagesStorage extends BaseController {
         getUserConfig().saveConfig(false);
     }
 
+    private void ensureAnigramSpyTables() {
+        database.executeFast("CREATE TABLE IF NOT EXISTS anigram_message_edits (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, old_text TEXT NOT NULL, edit_date INTEGER NOT NULL)").stepThis().dispose();
+        database.executeFast("CREATE INDEX IF NOT EXISTS anigram_message_edits_lookup ON anigram_message_edits(dialog_id, message_id, edit_date)").stepThis().dispose();
+        database.executeFast("CREATE TABLE IF NOT EXISTS anigram_deleted_messages (dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message_text TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY(dialog_id, message_id))").stepThis().dispose();
+        database.executeFast("CREATE TABLE IF NOT EXISTS anigram_spy_exceptions (dialog_id INTEGER PRIMARY KEY)").stepThis().dispose();
+    }
+
     private boolean recoverDatabase() {
         database.close();
         boolean restored = DatabaseMigrationHelper.recoverDatabase(cacheFile, walCacheFile, shmCacheFile, currentAccount);
@@ -445,6 +449,7 @@ public class MessagesStorage extends BaseController {
                 database.executeFast("PRAGMA temp_store = MEMORY").stepThis().dispose();
                 database.executeFast("PRAGMA journal_mode = WAL").stepThis().dispose();
                 database.executeFast("PRAGMA journal_size_limit = 10485760").stepThis().dispose();
+                ensureAnigramSpyTables();
             } catch (SQLiteException e) {
                 FileLog.e(new Exception(e));
                 restored = false;
