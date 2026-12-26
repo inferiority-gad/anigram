@@ -68,8 +68,12 @@ public class AnigramSettingsActivity extends BaseFragment {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    private static boolean defaultValue(String key) {
+        return "custom_profile_id_dc".equals(key);
+    }
+
     public static boolean enabled(Context context, String key) {
-        return preferences(context).getBoolean(key, false);
+        return preferences(context).getBoolean(key, defaultValue(key));
     }
 
     private boolean isOwner() {
@@ -214,7 +218,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             else if ("spy_history".equals(row.target)) presentFragment(new AnigramSpyHistoryActivity());
         } else if (row.type == CHECK) {
             SharedPreferences prefs = preferences(getParentActivity());
-            boolean next = !prefs.getBoolean(row.key, false);
+            boolean next = !prefs.getBoolean(row.key, defaultValue(row.key));
             prefs.edit().putBoolean(row.key, next).apply();
             adapter.notifyItemChanged(position);
         }
