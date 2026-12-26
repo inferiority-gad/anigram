@@ -14584,7 +14584,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
-        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+        // Keep secret-chat read processing intact: it is required for TTL/self-destruct timers.
+        if (isAnigramPrivacyEnabled("ghost_no_read") && !DialogObject.isEncryptedDialog(task.dialogId)) {
             return;
         }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
@@ -14706,7 +14707,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
-        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+        // Secret chats must still process reads so their TTL/self-destruct behavior remains functional.
+        if (isAnigramPrivacyEnabled("ghost_no_read") && !DialogObject.isEncryptedDialog(dialogId)) {
             return;
         }
         boolean createReadTask;
