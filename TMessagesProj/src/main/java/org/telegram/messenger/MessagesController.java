@@ -9375,7 +9375,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 } else {
                     markDialogMessageAsDeleted(dialogId, messages);
                 }
-                getMessagesStorage().markAnigramMessagesAsDeleted(dialogId, messages);
+                // Spy deletion capture is performed inside markMessagesAsDeletedInternal before rows are removed.
                 getMessagesStorage().markMessagesAsDeleted(dialogId, messages, true, forAll, 0, topicId);
                 getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, messages, null);
             }
