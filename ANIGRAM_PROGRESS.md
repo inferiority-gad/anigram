@@ -406,3 +406,12 @@ Requested stages and verified state at audit:
 - The payment submission endpoint currently records TON transaction hashes as pending and does not independently query the TON blockchain. Admin authorization is checked server-side, but automatic on-chain payment verification is not complete.
 - Spy Mode stores local deleted/edit text history and exposes a history viewer/export. It does not yet render deleted-message markers inline in chats. Capture and UI need runtime validation.
 - This commit is a build-pipeline and correctness pass, not completion of every requested visual/runtime feature. Do not label the baseline finished until the remaining items are implemented and verified.
+
+
+## Correction — Ghost and customization controls audit — 2026-12-26
+
+- Removed the unsupported story-view stealth switch. No request-level story-view suppression was verified, so it must not be presented as a working feature.
+- Restored the dialogs-header Ghost master toggle to the three existing controls only: online refresh suppression, typing/uploading suppression, and ordinary-chat read acknowledgements. The master toggle no longer writes an unused `ghost_no_stories` preference.
+- Removed the deleted-message visibility and translucency switches from Customization because they are not connected to real chat-cell rendering. The color picker is explicitly a preview-only control; its description no longer claims to style real deleted messages.
+- Kept the profile ID/photo-DC switch, which is wired to the owner's profile technical row.
+- This correction supersedes the immediately preceding commit's unsupported story-toggle and chat-style claims. CI and Android runtime verification remain pending.

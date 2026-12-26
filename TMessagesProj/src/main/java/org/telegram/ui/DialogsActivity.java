@@ -3234,19 +3234,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             android.content.SharedPreferences ghostPrefs = context.getSharedPreferences("anigram_config", Context.MODE_PRIVATE);
             boolean ghostActive = ghostPrefs.getBoolean("ghost_no_online", false)
                     && ghostPrefs.getBoolean("ghost_no_typing", false)
-                    && ghostPrefs.getBoolean("ghost_no_read", false)
-                    && ghostPrefs.getBoolean("ghost_no_stories", false);
+                    && ghostPrefs.getBoolean("ghost_no_read", false);
             ghostToggle.setAlpha(ghostActive ? 1f : 0.55f);
             ghostToggle.setOnClickListener(v -> {
                 android.content.SharedPreferences prefs = getParentActivity().getSharedPreferences("anigram_config", Context.MODE_PRIVATE);
                 boolean enable = !(prefs.getBoolean("ghost_no_online", false)
                         && prefs.getBoolean("ghost_no_typing", false)
-                        && prefs.getBoolean("ghost_no_read", false)
-                        && prefs.getBoolean("ghost_no_stories", false));
+                        && prefs.getBoolean("ghost_no_read", false));
                 prefs.edit().putBoolean("ghost_no_online", enable)
                         .putBoolean("ghost_no_typing", enable)
-                        .putBoolean("ghost_no_read", enable)
-                        .putBoolean("ghost_no_stories", enable).apply();
+                        .putBoolean("ghost_no_read", enable).apply();
                 ghostToggle.setAlpha(enable ? 1f : 0.55f);
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check,
                         enable ? "Ghost Mode включён" : "Ghost Mode выключен").show();
