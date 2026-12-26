@@ -1069,6 +1069,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markAllTopicsAsRead(long did) {
+        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+            return;
+        }
         getMessagesStorage().loadTopics(did, topics -> {
             AndroidUtilities.runOnUIThread(() -> {
                 if (topics != null) {
