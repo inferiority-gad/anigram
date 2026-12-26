@@ -222,3 +222,11 @@ Requested stages and verified state at audit:
 - Source changes committed; verify with CI and on-device testing before marking these flows complete.
 
 - Spy Mode history entries now support text selection and one-tap copying; the history screen remains scrollable.
+
+
+## 2026-12-26 — remove inactive chat appearance controls
+
+- Removed the deleted-message marker, deleted-message translucency, and chat-list Ghost indicator switches from the customization screen because they are not integrated into real chat rendering.
+- Kept the visual sample but explicitly labelled it as a preview, not a live feature.
+- Kept the profile ID/DC display option, which is wired into ProfileActivity.
+- Spy history audit: the viewer reads the combined local deleted-message and previous-edit tables, newest first, capped at 200 entries. Deleted-message capture runs before local deletion processing; only incoming messages present in the local database can be retained. This remains best-effort local capture, not a server archive.
