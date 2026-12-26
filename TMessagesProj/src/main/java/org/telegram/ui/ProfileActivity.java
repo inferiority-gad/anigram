@@ -2644,8 +2644,27 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         int fallback = Theme.isCurrentThemeDark()
                 ? R.drawable.anigram_profile_sakura
                 : R.drawable.anigram_profile_sakura_light;
-        String savedPath = context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
-                .getString("profile_background_file", null);
+        File target = new File(context.getFilesDir(), "anigram_profile_background.img");
+        File backup = new File(context.getFilesDir(), "anigram_profile_background.bak");
+        File temporary = new File(context.getFilesDir(), "anigram_profile_background.tmp");
+        if (!target.exists() && backup.isFile()) {
+            if (!backup.renameTo(target)) {
+                FileLog.e(new IllegalStateException("Could not restore Anigram profile background backup"));
+            }
+        } else if (target.isFile() && backup.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            backup.delete();
+        }
+        if (temporary.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+        }
+        android.content.SharedPreferences profilePrefs = context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE);
+        String savedPath = profilePrefs.getString("profile_background_file", null);
+        if ((savedPath == null || savedPath.isEmpty()) && target.isFile()) {
+            savedPath = target.getAbsolutePath();
+            profilePrefs.edit().putString("profile_background_file", savedPath).apply();
+        }
         Bitmap bitmap = null;
         if (savedPath != null && !savedPath.isEmpty()) {
             File file = new File(savedPath);
