@@ -164,3 +164,11 @@ Requested stages and verified state at audit:
 - The picker uses Android's document provider, requests persistent read permission, and stores only the selected content URI locally.
 - The existing background loader applies the selected image; unavailable images fall back to the theme-appropriate Sakura asset.
 - CI compilation and device-level picker/permission verification are pending.
+
+
+## Profile implementation — stage 6: card depth
+
+- Added a restrained 1dp elevation to the existing rounded, violet-outlined owner profile information cards.
+- Kept card fills theme-derived and preserved existing row types, dimensions, click handling, other-user profiles, and native media tabs.
+- This is a small visual refinement, not completion of the full mockup. Light/dark/AMOLED appearance and scroll behavior still require on-device review.
+- CI must pass for this commit before proceeding.
