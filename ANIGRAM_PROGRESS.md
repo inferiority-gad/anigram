@@ -367,3 +367,8 @@ Requested stages and verified state at audit:
 ### Spy Mode — stable ordering for same-timestamp edits
 - Extended the history query's tie-break sequence with each source table's SQLite `rowid`. Multiple edit versions for the same dialog/message and identical edit timestamp now have a stable insertion-order tie-break, rather than relying on SQLite's unspecified row order.
 - Newest-first timestamp ordering, event-type/dialog/message tie-breaks, and the 200-row display cap are unchanged.
+
+### Spy Mode — export row-count verification
+- Export now counts each successfully copied deleted-message and edit-history row, then checks both counts against the completed SQLite export before running the integrity check.
+- A mismatch aborts the export and uses the existing incomplete-file cleanup path, so a structurally valid but incomplete backup is not reported as successful.
+- This adds a source-level completeness check; opening and comparing a real exported file still requires device testing.
