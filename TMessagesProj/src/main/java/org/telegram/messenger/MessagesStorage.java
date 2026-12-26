@@ -5124,7 +5124,7 @@ public class MessagesStorage extends BaseController {
 
     public void saveAnigramMessageEdit(long dialogId, int messageId, String oldText, int editDate) {
         android.content.Context app = ApplicationLoader.applicationContext;
-        if (app == null || !app.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_edit_history", false) || oldText == null || oldText.length() == 0) {
+        if (app == null || !app.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_edit_history", false) || oldText == null) {
             return;
         }
         storageQueue.postRunnable(() -> {
