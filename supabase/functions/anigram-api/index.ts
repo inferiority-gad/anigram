@@ -440,7 +440,7 @@ Deno.serve(async (req: Request) => {
         } else {
           const { data: target } = await db.from("app_users").select("id").eq("telegram_id", targetId).maybeSingle();
           if (!target) return reply(404, { ok: false, error: "User not found; the user must connect to Anigram first" });
-          if (body.action === "revoke") {
+          if (action === "revoke") {
             await db.from("user_badges").delete().eq("user_id", target.id).eq("badge_code", body.badge_code);
           } else {
             const { error } = await db.from("user_badges").upsert({ user_id: target.id, badge_code: body.badge_code, assigned_by_telegram_id: user.telegram_id }, { onConflict: "user_id,badge_code" });
