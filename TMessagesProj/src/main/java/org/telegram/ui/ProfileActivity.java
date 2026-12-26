@@ -2556,7 +2556,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         File savedFile = new File(context.getFilesDir(), "anigram_profile_background.img");
         File temporaryFile = new File(context.getFilesDir(), "anigram_profile_background.tmp");
         File backupFile = new File(context.getFilesDir(), "anigram_profile_background.bak");
-        if ((savedFile.exists() && !savedFile.delete()) || (backupFile.exists() && !backupFile.delete())) {
+        if (backupFile.exists() && !backupFile.delete()) {
+            BulletinFactory.of(this).createErrorBulletin("Не удалось очистить резервный файл фона").show();
+            return;
+        }
+        if (savedFile.exists() && !savedFile.delete()) {
             BulletinFactory.of(this).createErrorBulletin("Не удалось удалить пользовательский фон").show();
             return;
         }
