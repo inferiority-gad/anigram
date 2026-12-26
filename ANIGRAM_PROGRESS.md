@@ -330,3 +330,7 @@ Requested stages and verified state at audit:
 - Connected `MessagesStorage.markAnigramMessagesAsDeleted` to the normal message-delete flow in `MessagesController` before the regular storage deletion is queued. Both operations use the same storage queue, preserving capture-before-delete ordering.
 - This fixes a missing call site found during source audit. It covers the ordinary delete path; scheduled, quick-reply, welcome/ephemeral, and other special message modes are not claimed as covered.
 - Runtime capture and persistence still require APK/device testing.
+
+### Spy Mode — scope wording audit
+- Settings now describe deleted-message and edit-history capture as local text capture for ordinary messages already available to the client.
+- The UI explicitly says coverage of secret chats, scheduled messages, and special message modes is not confirmed; attachments, read history, and online history are not supported.
