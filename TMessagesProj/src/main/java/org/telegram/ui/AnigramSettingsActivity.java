@@ -89,7 +89,7 @@ public class AnigramSettingsActivity extends BaseFragment {
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(false);
-        actionBar.setTitle("");
+        actionBar.setTitle(title());
         actionBar.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefault));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override public void onItemClick(int id) { if (id == -1) finishFragment(); }
@@ -555,7 +555,7 @@ public class AnigramSettingsActivity extends BaseFragment {
                 title.setText(row.title);
                 detail.setText(row.detail == null ? "" : row.detail);
                 icon.setImageResource(row.icon);
-                int tileColor = "ghost".equals(row.target) ? 0xFF22252B : "spy".equals(row.target) ? 0xFF26A69A : "custom".equals(row.target) ? 0xFFE65B9A : "general".equals(row.target) ? 0xFF7B61D1 : "support".equals(row.target) ? 0xFF0098EA : "server".equals(row.target) ? 0xFF3978D8 : 0xFF8654E8;
+                int tileColor = "ghost".equals(row.target) ? 0xFF7652D6 : "spy".equals(row.target) ? 0xFF26A69A : "custom".equals(row.target) ? 0xFFE65B9A : "general".equals(row.target) ? 0xFF7B61D1 : "support".equals(row.target) ? 0xFF0098EA : "server".equals(row.target) ? 0xFF3978D8 : 0xFF8654E8;
                 GradientDrawable tile = new GradientDrawable();
                 tile.setColor(tileColor);
                 tile.setCornerRadius(AndroidUtilities.dp(12));
@@ -575,6 +575,10 @@ public class AnigramSettingsActivity extends BaseFragment {
                 TextCheckCell cell = (TextCheckCell) view;
                 cell.setTextAndCheck(row.title, enabled(context, row.key), true);
                 cell.setEnabled(true);
+                cell.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), Theme.getColor(Theme.key_windowBackgroundWhite)));
+                RecyclerView.LayoutParams checkParams = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                checkParams.setMargins(AndroidUtilities.dp(12), AndroidUtilities.dp(3), AndroidUtilities.dp(12), AndroidUtilities.dp(3));
+                view.setLayoutParams(checkParams);
             } else if (row.type == SLIDER && view instanceof LinearLayout) {
                 Object[] controls = (Object[]) view.getTag();
                 TextView label = (TextView) controls[0];
