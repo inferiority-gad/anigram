@@ -276,3 +276,10 @@ Requested stages and verified state at audit:
 - Replaced the whole-card tap-to-copy gesture with a visible, dedicated “Копировать текст” action on each history card.
 - Kept message text selectable, so users can select only part of a saved message without triggering a copy of the entire entry.
 - Device verification is still required for touch behavior and clipboard access.
+
+## Spy Mode export audit — 2026-12-26
+
+- Rechecked the database export implementation: it creates dedicated `anigram_deleted_messages` and `anigram_message_edits` tables in the exported database and copies all rows from both local tables. Edit history is not omitted from this export path.
+- The per-message edit query returns prior text versions ordered oldest to newest. The main Spy history screen instead combines deleted and edited records and shows the newest 200 events across both types.
+- History and export are local database features. Export copies the stored text records; it does not include the original media payloads or reconstruct events missed while the client was offline.
+- Persistence across an app restart follows from storage in the local SQLite database, but successful export/open/restore and restart behavior still need device testing.
