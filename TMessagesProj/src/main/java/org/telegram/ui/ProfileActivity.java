@@ -2539,7 +2539,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         intent.setType("image/*");
         intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try {
-            getParentActivity().startActivityForResult(intent, ANIGRAM_PROFILE_BACKGROUND_REQUEST);
+            startActivityForResult(intent, ANIGRAM_PROFILE_BACKGROUND_REQUEST);
         } catch (Exception e) {
             FileLog.e(e);
             BulletinFactory.of(this).createErrorBulletin("Не удалось открыть галерею").show();
