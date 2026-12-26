@@ -75,7 +75,7 @@ public class CustomizationActivity extends BaseFragment {
         root.addView(previewCard, previewParams);
 
         HeaderCell colorHeader = new HeaderCell(context);
-        colorHeader.setText("ЦВЕТ ПРЕДПРОСМОТРА");
+        colorHeader.setText("ЦВЕТ МЕТКИ УДАЛЕНИЯ");
         root.addView(colorHeader, match());
         LinearLayout colors = new LinearLayout(context);
         colors.setOrientation(LinearLayout.HORIZONTAL);
@@ -120,12 +120,14 @@ public class CustomizationActivity extends BaseFragment {
         root.addView(colorScroll, match());
 
         HeaderCell settingsHeader = new HeaderCell(context);
-        settingsHeader.setText("НАСТРОЙКИ ПРОФИЛЯ");
+        settingsHeader.setText("ОФОРМЛЕНИЕ ЧАТОВ И ПРОФИЛЯ");
         root.addView(settingsHeader, match());
+        addSwitch(root, context, "Показывать метку удаления в чатах", "custom_deleted_marker", true);
+        addSwitch(root, context, "Полупрозрачные удалённые сообщения", "custom_deleted_translucent", false);
         addSwitch(root, context, "Показывать ID и дата-центр фото в профиле", "custom_profile_id_dc", true);
 
         TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
-        info.setText("Выбранный цвет меняет только этот пример предпросмотра: метка удалённого сообщения пока не встроена в реальные ячейки чата. Переключатель ID и дата-центра фото управляет технической строкой в вашем профиле.");
+        info.setText("Цвет, видимость метки и полупрозрачность применяются к сообщениям, которые Spy Mode успел сохранить и пометить как удалённые. Если сообщение не попало в локальную базу до удаления, восстановить его нельзя. ID и DC показывают технические данные вашего профиля.");
         root.addView(info, match());
         updatePreview();
         fragmentView = scroll;
@@ -158,8 +160,8 @@ public class CustomizationActivity extends BaseFragment {
         label.append(" · 12:45:36");
         markerPreview.setText(label);
         markerPreview.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
-        markerPreview.setVisibility(View.VISIBLE);
-        previewCard.setAlpha(1f);
+        markerPreview.setVisibility(AnigramConfig.getBoolean("custom_deleted_marker", true) ? View.VISIBLE : View.GONE);
+        previewCard.setAlpha(AnigramConfig.getBoolean("custom_deleted_translucent", false) ? 0.65f : 1f);
     }
 
     private LinearLayout.LayoutParams match() {
