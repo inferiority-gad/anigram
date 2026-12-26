@@ -325,3 +325,8 @@ Requested stages and verified state at audit:
 ### Ghost Mode — topic read-all guard
 - `MessagesController.markAllTopicsAsRead` now exits immediately while `ghost_no_read` is enabled. This prevents the bulk topic action from resetting local unread counters after the normal read path has been blocked.
 - This is a source-level consistency fix; runtime behavior still requires APK/device testing.
+
+### Spy Mode — deleted-message capture connection
+- Connected `MessagesStorage.markAnigramMessagesAsDeleted` to the normal message-delete flow in `MessagesController` before the regular storage deletion is queued. Both operations use the same storage queue, preserving capture-before-delete ordering.
+- This fixes a missing call site found during source audit. It covers the ordinary delete path; scheduled, quick-reply, welcome/ephemeral, and other special message modes are not claimed as covered.
+- Runtime capture and persistence still require APK/device testing.
