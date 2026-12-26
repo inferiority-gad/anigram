@@ -91,12 +91,22 @@ public class AnigramSpyHistoryActivity extends BaseFragment {
                 LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-1, -2);
                 metaParams.topMargin = AndroidUtilities.dp(8);
                 card.addView(meta, metaParams);
-                LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
-                cardParams.bottomMargin = AndroidUtilities.dp(8);
-                card.setOnClickListener(v -> {
+
+                TextView copy = new TextView(getParentActivity());
+                copy.setText("Копировать текст");
+                copy.setTextSize(13);
+                copy.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+                copy.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+                copy.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+                copy.setPadding(0, AndroidUtilities.dp(10), 0, 0);
+                copy.setOnClickListener(v -> {
                     AndroidUtilities.addToClipboard(item.text == null ? "" : item.text);
                     Toast.makeText(getParentActivity(), "Текст скопирован", Toast.LENGTH_SHORT).show();
                 });
+                card.addView(copy, new LinearLayout.LayoutParams(-1, -2));
+
+                LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
+                cardParams.bottomMargin = AndroidUtilities.dp(8);
                 content.addView(card, cardParams);
             }
         });
