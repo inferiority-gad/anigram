@@ -5300,13 +5300,14 @@ public class MessagesStorage extends BaseController {
     }
 
     public interface AnigramSpyHistoryCallback {
-        void onLoaded(ArrayList<AnigramSpyHistoryItem> items);
+        void onLoaded(ArrayList<AnigramSpyHistoryItem> items, String error);
     }
 
     public void getAnigramSpyHistory(AnigramSpyHistoryCallback callback) {
         storageQueue.postRunnable(() -> {
             ArrayList<AnigramSpyHistoryItem> items = new ArrayList<>();
             SQLiteCursor cursor = null;
+            String error = null;
             try {
                 cursor = database.queryFinalized(
                         "SELECT dialog_id, message_id, history_text, history_date, edited FROM (" +
@@ -5325,11 +5326,13 @@ public class MessagesStorage extends BaseController {
                 }
             } catch (Exception e) {
                 checkSQLException(e);
+                error = e.getMessage() == null ? "Не удалось загрузить историю Spy Mode" : e.getMessage();
             } finally {
                 if (cursor != null) cursor.dispose();
             }
+            final String resultError = error;
             AndroidUtilities.runOnUIThread(() -> {
-                if (callback != null) callback.onLoaded(items);
+                if (callback != null) callback.onLoaded(items, resultError);
             });
         });
     }
