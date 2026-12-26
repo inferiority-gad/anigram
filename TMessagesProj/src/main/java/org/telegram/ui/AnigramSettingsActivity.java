@@ -288,6 +288,7 @@ public class AnigramSettingsActivity extends BaseFragment {
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Не удалось экспортировать базу: " + (error == null ? "ошибка" : error)).show();
                 return;
             }
+            Uri pendingExportUri = null;
             try {
                 if (Build.VERSION.SDK_INT >= 29) {
                     ContentValues values = new ContentValues();
@@ -295,9 +296,9 @@ public class AnigramSettingsActivity extends BaseFragment {
                     values.put(MediaStore.MediaColumns.MIME_TYPE, "application/vnd.sqlite3");
                     values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                     values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-                    Uri uri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri == null) throw new IllegalStateException("Downloads provider не создал файл");
-                    try (InputStream in = new FileInputStream(file); OutputStream out = context.getContentResolver().openOutputStream(uri, "w")) {
+                    pendingExportUri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (pendingExportUri == null) throw new IllegalStateException("Downloads provider не создал файл");
+                    try (InputStream in = new FileInputStream(file); OutputStream out = context.getContentResolver().openOutputStream(pendingExportUri, "w")) {
                         if (out == null) throw new IllegalStateException("Не удалось открыть файл Downloads");
                         byte[] buffer = new byte[8192];
                         int read;
@@ -306,7 +307,8 @@ public class AnigramSettingsActivity extends BaseFragment {
                     }
                     ContentValues ready = new ContentValues();
                     ready.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                    context.getContentResolver().update(uri, ready, null, null);
+                    context.getContentResolver().update(pendingExportUri, ready, null, null);
+                    pendingExportUri = null;
                 } else {
                     File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
                     if (!downloads.exists() && !downloads.mkdirs()) throw new IllegalStateException("Не удалось создать Downloads");
@@ -319,6 +321,9 @@ public class AnigramSettingsActivity extends BaseFragment {
                 }
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Экспорт сохранён: Downloads/anigram_spy.db").show();
             } catch (Exception e) {
+                if (pendingExportUri != null) {
+                    try { context.getContentResolver().delete(pendingExportUri, null, null); } catch (Exception ignored) { }
+                }
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Ошибка экспорта: " + e.getMessage()).show();
             } finally {
                 file.delete();
