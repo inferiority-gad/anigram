@@ -402,9 +402,9 @@ Requested stages and verified state at audit:
 - Removed the empty “Основные настройки мода” entry from the main Anigram settings list.
 - Rewired the dialogs-header Ghost icon to toggle the three implemented Ghost controls (online, typing, and ordinary-chat read receipts) together instead of changing the unused `ghost_mode_enabled` preference.
 - Story-view stealth remains unimplemented. The Ghost network controls require device testing.
-- Profile source retains Telegram's phone, username, About and native media tabs, plus the optional Anigram ID/photo-DC row. Sakura is attached to the self-profile header container. The custom background picker was rolled back after earlier result-routing failures; custom selection/reset remains outstanding.
+- Profile source retains Telegram's phone, username, About and native media tabs, plus the optional Anigram ID/photo-DC row. Sakura is attached to the self-profile header container. A custom background picker and reset-to-Sakura actions have been restored using the BaseFragment result bridge; build and device verification remain pending.
 - The payment submission endpoint currently records TON transaction hashes as pending and does not independently query the TON blockchain. Admin authorization is checked server-side, but automatic on-chain payment verification is not complete.
-- Spy Mode stores local deleted/edit text history and exposes a history viewer/export. It does not yet render deleted-message markers inline in chats. Capture and UI need runtime validation.
+- Spy Mode stores local deleted/edit text history and exposes a history viewer/export. `ChatMessageCell` contains the deleted-label, color and translucency rendering hooks; the in-memory message deletion path retains incoming deleted objects for that marker. The persistent capture call was missing and has now been connected before database-row deletion. End-to-end capture and display still need device validation.
 - This commit is a build-pipeline and correctness pass, not completion of every requested visual/runtime feature. Do not label the baseline finished until the remaining items are implemented and verified.
 
 
@@ -429,3 +429,10 @@ Requested stages and verified state at audit:
 - Restored both live switches in Customization and made the preview reflect their state. The explanatory text now states the actual limitation: Spy can only preserve messages already present in the local database when Telegram delivers the deletion event.
 - Restored the self-profile background picker and reset-to-Sakura actions. The image is copied into app-private storage (20 MB limit) so access does not depend on a persistent gallery URI; the previous picker-routing issue was addressed by using BaseFragment's `startActivityForResult` bridge.
 - These source changes still require a successful Actions build and on-device verification.
+
+
+## Spy capture integration correction — 2026-12-26
+
+- The active implementation now calls the internal Spy capture routine synchronously from the normal-message deletion storage path. It is gated to `ChatActivity.MODE_DEFAULT`, skips outgoing messages and excluded dialogs, and executes before the corresponding `messages_v2` rows are deleted.
+- The old public helper remains as a queue-safe entry point, but the normal deletion flow no longer posts a second task that could run after deletion.
+- This is source-level integration only. Verify with a real incoming message deleted by another account, then confirm the history entry and in-chat deleted label.
