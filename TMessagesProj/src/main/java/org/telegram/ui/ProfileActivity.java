@@ -13589,7 +13589,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             default: dcLabel = dc > 0 ? "DC" + dc : "DC —"; break;
                         }
                         detailCell.setTextAndValue(Long.toString(id), dcLabel, false);
-                        detailCell.setImage(ContextCompat.getDrawable(getParentActivity(), R.drawable.msg_calendar2), "ID и дата-центр");
+                        detailCell.setImage(ContextCompat.getDrawable(getParentActivity(), R.drawable.msg_calendar2), "ID и дата-центр фото");
                         detailCell.setImageClickListener(v -> {
                             AndroidUtilities.addToClipboard(Long.toString(id));
                             BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.contact_check, "ID скопирован: " + id).show();
