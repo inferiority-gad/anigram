@@ -510,7 +510,9 @@ public class ProfileActionsView extends View {
     }
 
     public float getRoundRadius() {
-        return dp(16);
+        // Give the signed-in user's Anigram action buttons a softer card shape,
+        // while preserving Telegram's native radius on every other profile.
+        return dp(mode == MODE_MY_PROFILE ? 20 : 16);
     }
 
     private Action hit = null;

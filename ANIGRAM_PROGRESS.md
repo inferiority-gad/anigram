@@ -131,3 +131,12 @@ Requested stages and verified state at audit:
 - Added the first profile-card styling pass for the signed-in user's profile: rounded 14dp theme-aware surfaces on profile information/action rows, with 12dp horizontal margins and 3dp vertical spacing.
 - Card styling is limited to the owner's profile and relevant text/detail/about row types; other users' profiles and native shared-media tabs are not intentionally changed.
 - This is stage 1 only. Buttons and custom background selection remain outstanding. Runtime appearance and interactions still require device verification.
+
+
+## Profile implementation — stage 2: action buttons
+
+- Styled the signed-in user's native profile action buttons with a softer 20dp corner radius.
+- Other users' profiles retain Telegram's original 16dp radius.
+- Kept the existing native action definitions, touch handling, accessibility provider, and click callbacks unchanged.
+- This is a visual styling pass only; button behavior still requires on-device verification.
+- Stage 3 (custom profile background selection) remains outstanding.
