@@ -11404,7 +11404,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (isAnigramPrivacyEnabled("ghost_no_typing") && action != 2) {
             return false;
         }
-        final long selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
+        final long selfId = getUserConfig().getClientUserId();
         if (dialogId == selfId) {
             return false;
         }
