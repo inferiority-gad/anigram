@@ -131,7 +131,9 @@ public final class AnigramBadgeController {
             return name;
         }
         try {
-            Drawable icon = new org.telegram.ui.Components.AnigramBadgeDrawable("supporter".equals(code) ? org.telegram.ui.Components.AnigramBadgeDrawable.SUPPORTER : "tester".equals(code) ? org.telegram.ui.Components.AnigramBadgeDrawable.TESTER : "official".equals(code) ? org.telegram.ui.Components.AnigramBadgeDrawable.OFFICIAL : org.telegram.ui.Components.AnigramBadgeDrawable.DEVELOPER, AndroidUtilities.dp(18));
+            int role = badgeRole(code);
+            if (role < 0) return name;
+            Drawable icon = new org.telegram.ui.Components.AnigramBadgeDrawable(role, AndroidUtilities.dp(18));
             if (icon == null) return name;
             icon = icon.mutate();
             int size = AndroidUtilities.dp(18);
@@ -144,6 +146,28 @@ public final class AnigramBadgeController {
         } catch (Exception ignored) {
             return name;
         }
+    }
+
+    private static int badgePriority(String code) {
+        if ("developer".equals(code)) return 7;
+        if ("official".equals(code)) return 6;
+        if ("founder".equals(code)) return 5;
+        if ("verified".equals(code)) return 4;
+        if ("tester".equals(code)) return 3;
+        if ("early_supporter".equals(code)) return 2;
+        if ("supporter".equals(code)) return 1;
+        return 0;
+    }
+
+    private static int badgeRole(String code) {
+        if ("developer".equals(code)) return org.telegram.ui.Components.AnigramBadgeDrawable.DEVELOPER;
+        if ("official".equals(code)) return org.telegram.ui.Components.AnigramBadgeDrawable.OFFICIAL;
+        if ("tester".equals(code)) return org.telegram.ui.Components.AnigramBadgeDrawable.TESTER;
+        if ("supporter".equals(code)) return org.telegram.ui.Components.AnigramBadgeDrawable.SUPPORTER;
+        if ("verified".equals(code)) return org.telegram.ui.Components.AnigramBadgeDrawable.VERIFIED;
+        if ("founder".equals(code)) return org.telegram.ui.Components.AnigramBadgeDrawable.FOUNDER;
+        if ("early_supporter".equals(code)) return org.telegram.ui.Components.AnigramBadgeDrawable.EARLY_SUPPORTER;
+        return -1;
     }
 
     private static void load(Context context, long peerId, Runnable changed) {
@@ -173,7 +197,7 @@ public final class AnigramBadgeController {
                         JSONObject item = badges.optJSONObject(i);
                         if (item != null && String.valueOf(peerId).equals(item.optString("peer_id"))) {
                             String candidate = item.optString("badge_code");
-                            if (selected == null || "developer".equals(candidate) || "official".equals(candidate) || "tester".equals(candidate) || "supporter".equals(candidate)) selected = candidate;
+                            if (badgePriority(candidate) > badgePriority(selected)) selected = candidate;
                         }
                     }
                 }

@@ -5598,9 +5598,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 String badgeText;
                 if ("developer".equals(badgeCode)) badgeText = "Этот пользователь является главным разработчиком Anigram.";
                 else if ("official".equals(badgeCode)) badgeText = DialogObject.getName(badgePeerId) + " является официальным ресурсом Anigram.";
+                else if ("founder".equals(badgeCode)) badgeText = "Этот пользователь отмечен как основатель Anigram.";
+                else if ("verified".equals(badgeCode)) badgeText = "Этот профиль подтверждён системой значков Anigram.";
                 else if ("tester".equals(badgeCode)) badgeText = "Этот пользователь является официальным тестировщиком Anigram.";
-                else badgeText = "Этот пользователь поддержал разработку Anigram.";
-                int badgeRole = "supporter".equals(badgeCode) ? 3 : "tester".equals(badgeCode) ? 2 : "official".equals(badgeCode) ? 1 : 0;
+                else if ("early_supporter".equals(badgeCode)) badgeText = "Этот пользователь поддержал Anigram на раннем этапе.";
+                else if ("supporter".equals(badgeCode)) badgeText = "Этот пользователь поддержал разработку Anigram.";
+                else return;
+                int badgeRole = "supporter".equals(badgeCode) ? 3 : "tester".equals(badgeCode) ? 2 : "official".equals(badgeCode) ? 1 : "verified".equals(badgeCode) ? 4 : "founder".equals(badgeCode) ? 5 : "early_supporter".equals(badgeCode) ? 6 : 0;
                 org.telegram.ui.Components.AnigramBadgeDrawable badgeDrawable = new org.telegram.ui.Components.AnigramBadgeDrawable(badgeRole, dp(24));
                 badgeDrawable.setBounds(0, 0, dp(32), dp(32));
                 BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(badgeDrawable, DialogObject.getName(badgePeerId), badgeText).show();
