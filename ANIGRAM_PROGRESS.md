@@ -308,3 +308,8 @@ Requested stages and verified state at audit:
 - Incoming text is saved locally; outgoing messages and chats in the Spy Mode exception list are skipped. The history screen combines deleted-message records and previous edit versions, newest first, with a 200-row display cap.
 - Export copies both history tables. This remains best-effort client-side text history: it cannot recover events the client never received and does not archive media payloads.
 - No additional source change was justified by this pass; runtime behavior, deletion races, and persistence still require APK/device testing.
+
+## Profile row interaction fix — 2026-12-26
+
+- Found that the owner's profile uses a restrictive `isEnabled` allowlist. The newly added Anigram ID/DC row was rendered but omitted from that allowlist, so its row tap/copy action could be disabled on the owner's own profile.
+- Added `anigramIdDcRow` to the enabled-row condition. The existing row renderer and copy action are unchanged. APK/device verification is still required.
