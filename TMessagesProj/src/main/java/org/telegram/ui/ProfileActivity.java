@@ -2554,9 +2554,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         Context context = getContext();
         File savedFile = new File(context.getFilesDir(), "anigram_profile_background.img");
-        if (savedFile.exists() && !savedFile.delete()) {
+        File temporaryFile = new File(context.getFilesDir(), "anigram_profile_background.tmp");
+        File backupFile = new File(context.getFilesDir(), "anigram_profile_background.bak");
+        if ((savedFile.exists() && !savedFile.delete()) || (backupFile.exists() && !backupFile.delete())) {
             BulletinFactory.of(this).createErrorBulletin("Не удалось удалить пользовательский фон").show();
             return;
+        }
+        if (temporaryFile.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            temporaryFile.delete();
         }
         context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
                 .edit().remove("profile_background_file").apply();
@@ -2598,15 +2604,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             temporary.delete();
             return false;
         }
-        if (target.exists() && !target.delete()) {
+        File backup = new File(context.getFilesDir(), "anigram_profile_background.bak");
+        if (backup.exists() && !backup.delete()) {
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return false;
+        }
+        boolean hadPreviousBackground = target.exists();
+        if (hadPreviousBackground && !target.renameTo(backup)) {
             //noinspection ResultOfMethodCallIgnored
             temporary.delete();
             return false;
         }
         if (!temporary.renameTo(target)) {
+            if (hadPreviousBackground && !backup.renameTo(target)) {
+                FileLog.e(new IllegalStateException("Could not restore previous Anigram profile background"));
+            }
             //noinspection ResultOfMethodCallIgnored
             temporary.delete();
             return false;
+        }
+        if (backup.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            backup.delete();
         }
         context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
                 .edit().putString("profile_background_file", target.getAbsolutePath()).apply();
