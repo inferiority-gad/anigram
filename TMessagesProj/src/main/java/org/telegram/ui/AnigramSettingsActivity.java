@@ -147,6 +147,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.nav("Режим Призрака", "Ghost Mode · приватность", "ghost", R.drawable.ghost));
             rows.add(Row.nav("Шпион", "Spy Mode · локальная история", "spy", R.drawable.msg_edit));
             rows.add(Row.nav("Кастомизация", "Внешний вид Anigram", "custom", R.drawable.msg_palette));
+            rows.add(Row.nav("Основные функции", "Локальный Premium и фильтр рекламы", "general", R.drawable.msg_settings));
             rows.add(Row.nav("Поддержка и Другое", "Поддержать Anigram и настройки", "support", R.drawable.msg_settings));
             rows.add(Row.shadow());
             rows.add(Row.header("Сервис"));
@@ -169,9 +170,12 @@ public class AnigramSettingsActivity extends BaseFragment {
             rows.add(Row.check("Скрывать просмотр историй", "ghost_no_stories", "Не отправляет Telegram подтверждение просмотра историй. Локальный экран может продолжать показывать историю как непросмотренную."));
             rows.add(Row.info("В секретных чатах подтверждения прочтения сохраняются ради таймеров сообщений. Скрытие просмотров историй блокирует отправку подтверждения на сервер."));
         } else if ("general".equals(screen)) {
-            rows.add(Row.header("ОСНОВНЫЕ НАСТРОЙКИ"));
-            rows.add(Row.info("Эти функции ещё не подключены к реальному поведению клиента. Переключатели убраны, чтобы не создавать впечатление, что локальный Premium или блокировка рекламы уже работают."));
-            rows.add(Row.info("Локальный Premium не активирует серверную подписку Telegram. Поддержка фильтрации рекламных сообщений будет добавлена отдельно после проверки механизма распознавания рекламы."));
+            rows.add(Row.header("ОСНОВНЫЕ ФУНКЦИИ"));
+            rows.add(Row.check("Локальный Premium", "general_local_premium", "Локальный визуальный статус Premium для собственного профиля Anigram. Не выдаёт настоящую подписку Telegram и не меняет серверные лимиты или права."));
+            rows.add(Row.info("Локальный Premium влияет только на оформление собственного профиля там, где клиент использует локальный статус Anigram."));
+            rows.add(Row.shadow());
+            rows.add(Row.header("РЕКЛАМА"));
+            rows.add(Row.check("Скрывать рекламные сообщения", "general_hide_sponsored_messages", "Скрывает официальные Telegram Sponsored Messages в каналах и рекламный блок бота в чате. Не скрывает обычные рекламные публикации, которые администраторы каналов размещают как посты. Для применения закрой и заново открой чат."));
         } else if ("admin".equals(screen)) {
             rows.add(Row.header("УПРАВЛЕНИЕ"));
             rows.add(Row.info("Панель владельца. Все административные запросы дополнительно проверяются сервером."));
