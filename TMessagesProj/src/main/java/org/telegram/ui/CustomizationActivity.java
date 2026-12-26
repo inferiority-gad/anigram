@@ -95,15 +95,14 @@ public class CustomizationActivity extends BaseFragment {
         root.addView(colors, match());
 
         HeaderCell settingsHeader = new HeaderCell(context);
-        settingsHeader.setText("ПАРАМЕТРЫ");
+        settingsHeader.setText("НАСТРОЙКИ ПРЕДПРОСМОТРА");
         root.addView(settingsHeader, match());
-        addSwitch(root, context, "Показывать метку удалённого сообщения", "custom_deleted_marker", true);
-        addSwitch(root, context, "Полупрозрачные удалёнки", "custom_deleted_translucent", false);
-        addSwitch(root, context, "Кнопка Ghost Mode в списке чатов", "custom_ghost_icon", true);
+        addSwitch(root, context, "Показывать метку в предпросмотре", "custom_deleted_marker", true);
+        addSwitch(root, context, "Полупрозрачный предпросмотр", "custom_deleted_translucent", false);
         addSwitch(root, context, "Показывать ID и DC в профиле", "custom_profile_id_dc", true);
 
         TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
-        info.setText("Цвет и переключатели сохраняются локально в настройках Anigram. Отображение удалённых сообщений зависит от включённого Spy Mode.");
+        info.setText("Цвет и первые два переключателя меняют только демонстрационный предпросмотр на этой странице. ID и DC — реальная настройка профиля. Интеграция оформления удалённых сообщений в чаты пока не завершена.");
         root.addView(info, match());
         updatePreview();
         fragmentView = scroll;
