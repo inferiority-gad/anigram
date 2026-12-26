@@ -2,6 +2,7 @@ package org.telegram.ui.Stories;
 
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
@@ -1281,6 +1282,10 @@ public class StoriesController {
     }
 
     public boolean markStoryAsRead(TL_stories.PeerStories userStories, TL_stories.StoryItem storyItem, boolean profile) {
+        if (ApplicationLoader.applicationContext != null
+                && ApplicationLoader.applicationContext.getSharedPreferences("anigram_config", Context.MODE_PRIVATE).getBoolean("ghost_no_stories", false)) {
+            return false;
+        }
         if (storyItem == null || userStories == null) {
             return false;
         }
