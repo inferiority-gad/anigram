@@ -196,3 +196,10 @@ Requested stages and verified state at audit:
 - Preserved Telegram's normal profile image-updater callback and native media tabs.
 - Commit: `cadab33d576d003b59d940b9b40e6f0921ea83dd`.
 - Next: confirm the Android build for this exact commit, then continue profile layout/settings cleanup. Device verification remains separate from CI.
+
+
+## 2026-12-26 — remove stale profile-background controls
+
+- Removed the broken custom-background picker and reset entries from the Anigram customization screen; the profile now has one fixed Sakura background and no misleading controls that claim to save an image.
+- The profile still uses Telegram's native account fields: name, username, and bio. The native bio row is populated from `userInfo.about`; when no bio is set, Telegram's normal empty-bio prompt is shown. The bio row opens Telegram's native profile editor.
+- This is a source-level verification only. A successful CI build and on-device check are still required; no claim is made that the full profile redesign is finished.
