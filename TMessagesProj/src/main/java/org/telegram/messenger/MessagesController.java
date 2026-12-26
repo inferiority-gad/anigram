@@ -11396,6 +11396,10 @@ public class MessagesController extends BaseController implements NotificationCe
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
             return false;
         }
+        // Apply Ghost Mode to secret chats too; action 2 is the cancel signal and must pass.
+        if (isAnigramPrivacyEnabled("ghost_no_typing") && action != 2) {
+            return false;
+        }
         final long selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
         if (dialogId == selfId) {
             return false;
@@ -11430,9 +11434,6 @@ public class MessagesController extends BaseController implements NotificationCe
             return false;
         }
         if (!DialogObject.isEncryptedDialog(dialogId)) {
-            if (isAnigramPrivacyEnabled("ghost_no_typing") && action != 2) {
-                return false;
-            }
             TLRPC.TL_messages_setTyping req = new TLRPC.TL_messages_setTyping();
             if (threadMsgId != 0) {
                 req.top_msg_id = (int) threadMsgId;
