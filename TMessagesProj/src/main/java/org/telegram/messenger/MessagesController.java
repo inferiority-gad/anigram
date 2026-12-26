@@ -14505,7 +14505,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void markMessageAsRead2(long dialogId, int mid, TLRPC.InputChannel inputChannel, int ttl, long taskId, boolean createDeleteTask) {
-        if (isAnigramPrivacyEnabled("ghost_no_read")) {
+        // Keep secret-chat TTL acknowledgements working; Ghost Mode only suppresses ordinary-chat reads.
+        if (isAnigramPrivacyEnabled("ghost_no_read") && !DialogObject.isEncryptedDialog(dialogId)) {
             return;
         }
         if (mid == 0 || ttl < 0) {
