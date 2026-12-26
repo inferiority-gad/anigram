@@ -372,3 +372,8 @@ Requested stages and verified state at audit:
 - Export now counts each successfully copied deleted-message and edit-history row, then checks both counts against the completed SQLite export before running the integrity check.
 - A mismatch aborts the export and uses the existing incomplete-file cleanup path, so a structurally valid but incomplete backup is not reported as successful.
 - This adds a source-level completeness check; opening and comparing a real exported file still requires device testing.
+
+
+### Spy Mode edit-history empty previous text consistency
+- Aligned the in-memory edit-capture path with the database fallback: a non-null previous message text is now retained even when it is empty, so edits from an empty-text state are not silently omitted by one capture path.
+- This records text state only; it does not preserve media payloads or prove that every Telegram edit event reaches the client.
