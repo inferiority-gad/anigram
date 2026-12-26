@@ -5063,6 +5063,8 @@ public class MessagesStorage extends BaseController {
                 exportDatabase = new SQLiteDatabase(destination.getAbsolutePath());
                 exportDatabase.executeFast("CREATE TABLE anigram_deleted_messages(dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, message_text TEXT NOT NULL, deleted_at INTEGER NOT NULL, PRIMARY KEY(dialog_id,message_id))").stepThis().dispose();
                 exportDatabase.executeFast("CREATE TABLE anigram_message_edits(dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, old_text TEXT NOT NULL, edit_date INTEGER NOT NULL)").stepThis().dispose();
+                long copiedDeletedCount = 0;
+                long copiedEditCount = 0;
                 SQLiteCursor cursor = database.queryFinalized("SELECT dialog_id,message_id,message_text,deleted_at FROM anigram_deleted_messages ORDER BY deleted_at");
                 try {
                     while (cursor.next()) {
@@ -5070,6 +5072,7 @@ public class MessagesStorage extends BaseController {
                         try {
                             statement.bindLong(1, cursor.longValue(0)); statement.bindInteger(2, cursor.intValue(1));
                             statement.bindString(3, cursor.stringValue(2)); statement.bindLong(4, cursor.longValue(3)); statement.step();
+                            copiedDeletedCount++;
                         } finally { statement.dispose(); }
                     }
                 } finally { cursor.dispose(); }
@@ -5080,9 +5083,20 @@ public class MessagesStorage extends BaseController {
                         try {
                             statement.bindLong(1, cursor.longValue(0)); statement.bindInteger(2, cursor.intValue(1));
                             statement.bindString(3, cursor.stringValue(2)); statement.bindInteger(4, cursor.intValue(3)); statement.step();
+                            copiedEditCount++;
                         } finally { statement.dispose(); }
                     }
                 } finally { cursor.dispose(); }
+                SQLiteCursor countCursor = null;
+                try {
+                    countCursor = exportDatabase.queryFinalized(
+                            "SELECT (SELECT COUNT(*) FROM anigram_deleted_messages), (SELECT COUNT(*) FROM anigram_message_edits)");
+                    if (!countCursor.next() || countCursor.longValue(0) != copiedDeletedCount || countCursor.longValue(1) != copiedEditCount) {
+                        throw new java.io.IOException("Количество записей в экспортированной базе не совпадает с количеством скопированных записей");
+                    }
+                } finally {
+                    if (countCursor != null) countCursor.dispose();
+                }
                 exportDatabase.executeFast("PRAGMA user_version = 1").stepThis().dispose();
                 SQLiteCursor integrityCursor = null;
                 try {
