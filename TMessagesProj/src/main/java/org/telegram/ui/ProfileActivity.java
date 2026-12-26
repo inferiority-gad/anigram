@@ -2554,7 +2554,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 .edit().remove("profile_background_uri").apply();
         int fallback = Theme.isCurrentThemeDark() ? R.drawable.anigram_profile_sakura : R.drawable.anigram_profile_sakura_light;
         avatarContainer2.setBackgroundResource(fallback);
-        BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_done, "Фон профиля возвращён к сакуре").show();
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Фон профиля возвращён к сакуре").show();
     }
 
     private void applyAnigramProfileBackground(Context context) {
@@ -13077,7 +13077,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     getContext().getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
                             .edit().putString("profile_background_uri", uri.toString()).apply();
                     applyAnigramProfileBackground(getContext());
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_done, "Фон профиля Anigram обновлён").show();
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Фон профиля Anigram обновлён").show();
                 } catch (Exception e) {
                     FileLog.e(e);
                     BulletinFactory.of(this).createErrorBulletin("Не удалось сохранить выбранное изображение").show();
