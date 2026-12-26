@@ -24916,6 +24916,17 @@ public class ChatActivity extends BaseFragment implements
         if (sponsoredMessagesAdded || chatMode != 0 || !ChatObject.isChannel(currentChat) && !UserObject.isBot(currentUser) || !forwardEndReached[0] || getUserConfig().isPremium() && getMessagesController().isSponsoredDisabled() || isReport()) {
             return;
         }
+        // Anigram: hide Telegram-sponsored inserts locally without changing channel messages.
+        if (org.telegram.messenger.AnigramConfig.isEnabled("general_hide_sponsored_messages")) {
+            sponsoredMessagesAdded = true;
+            sponsoredMessagesPostsBetween = 0;
+            botSponsoredMessage = null;
+            if (notPushedSponsoredMessages != null) {
+                notPushedSponsoredMessages.clear();
+            }
+            updateTopPanel(true);
+            return;
+        }
         MessagesController.SponsoredMessagesInfo res = getMessagesController().getSponsoredMessages(dialog_id);
         if (res == null || res.messages == null) {
             return;
