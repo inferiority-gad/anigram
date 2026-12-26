@@ -400,8 +400,37 @@ Deno.serve(async (req: Request) => {
         if (!/^-?[0-9]+$/.test(targetId) || targetId === "0" || typeof body.badge_code !== "string") return reply(400, { ok: false, error: "A valid Telegram ID, @username, or negative channel ID and badge_code are required" });
         const allowedBadges = ["developer", "official", "tester", "supporter", "verified", "founder", "early_supporter"];
         if (!allowedBadges.includes(body.badge_code)) return reply(400, { ok: false, error: "Unsupported badge type" });
+        const action = body.action === "revoke" ? "revoke" : body.action === "assign" ? "assign" : null;
+        if (!action) return reply(400, { ok: false, error: "Badge action must be assign or revoke" });
+
+        // The unique developer badge is reserved for the owner account only.
+        if (body.badge_code === "developer" && targetId !== "8218448735") {
+          return reply(403, { ok: false, error: "The developer badge is reserved for the owner account" });
+        }
+
+        // Official status is limited to Anigram's own public Telegram resources.
+        // Resolve the username through Telegram itself; never trust a client-supplied numeric peer ID.
+        if (body.badge_code === "official") {
+          const officialUsernames = ["anigram_official", "anigramreleases", "anigramchat"];
+          if (!username || !officialUsernames.includes(username.toLowerCase())) {
+            return reply(403, { ok: false, error: "The official badge is reserved for Anigram's official Telegram resources" });
+          }
+          const botToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+          if (!botToken) return reply(503, { ok: false, error: "Telegram resource verification is not configured" });
+          const telegramResponse = await fetch("https://api.telegram.org/bot" + botToken + "/getChat?chat_id=@" + encodeURIComponent(username));
+          const telegramResult = await telegramResponse.json();
+          const peer = telegramResult?.result;
+          if (!telegramResponse.ok || !telegramResult?.ok || !peer?.id
+              || !["channel", "supergroup", "group"].includes(peer.type)
+              || String(peer.username || "").toLowerCase() !== username.toLowerCase()) {
+            return reply(404, { ok: false, error: "The official Telegram resource could not be verified" });
+          }
+          targetId = String(peer.id);
+          if (!targetId.startsWith("-")) return reply(400, { ok: false, error: "Official resources must resolve to a Telegram chat or channel" });
+        }
+
         if (targetId.startsWith("-")) {
-          if (body.action === "revoke") {
+          if (action === "revoke") {
             const { error } = await db.from("badge_targets").delete().eq("telegram_peer_id", targetId).eq("badge_code", body.badge_code);
             if (error) return reply(400, { ok: false, error: "Badge revoke failed" });
           } else {
@@ -418,9 +447,9 @@ Deno.serve(async (req: Request) => {
             if (error) return reply(400, { ok: false, error: "Badge assignment failed" });
           }
         }
-        const { error: auditError } = await db.from("admin_audit_log").insert({ actor_telegram_id: user.telegram_id, action: "badge_" + (body.action === "revoke" ? "revoked" : "assigned"), target_telegram_id: targetId, details: { badge_code: body.badge_code } });
+        const { error: auditError } = await db.from("admin_audit_log").insert({ actor_telegram_id: user.telegram_id, action: "badge_" + (action === "revoke" ? "revoked" : "assigned"), target_telegram_id: targetId, details: { badge_code: body.badge_code } });
         if (auditError) return reply(500, { ok: false, error: "Badge operation saved but audit logging failed" });
-        return reply(200, { ok: true, target_telegram_id: targetId, badge_code: body.badge_code, action: body.action === "revoke" ? "revoke" : "assign" });
+        return reply(200, { ok: true, target_telegram_id: targetId, badge_code: body.badge_code, action });
       }
     }
 
