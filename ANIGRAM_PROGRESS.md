@@ -421,3 +421,11 @@ Requested stages and verified state at audit:
 
 - Applied the active Telegram theme's action-bar background to Customization, Owner Panel, Support, and the Anigram connection screen. Main Anigram Settings and Spy history already used the theme-derived action-bar color.
 - This prevents these screens from retaining a transparent or default-black header when the user switches between light and dark themes. Device contrast and status-bar appearance still require runtime verification.
+
+
+## Correction — live deleted-message styling and profile background — 2026-12-26
+
+- Rechecked `ChatMessageCell`: `custom_deleted_marker` controls the deleted label, `custom_deleted_translucent` controls message alpha, and `custom_deleted_label_color` controls the label color in actual chat cells. The previous note claiming these controls were preview-only was incorrect.
+- Restored both live switches in Customization and made the preview reflect their state. The explanatory text now states the actual limitation: Spy can only preserve messages already present in the local database when Telegram delivers the deletion event.
+- Restored the self-profile background picker and reset-to-Sakura actions. The image is copied into app-private storage (20 MB limit) so access does not depend on a persistent gallery URI; the previous picker-routing issue was addressed by using BaseFragment's `startActivityForResult` bridge.
+- These source changes still require a successful Actions build and on-device verification.
