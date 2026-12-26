@@ -77,18 +77,35 @@ public class CustomizationActivity extends BaseFragment {
         LinearLayout colors = new LinearLayout(context);
         colors.setOrientation(LinearLayout.HORIZONTAL);
         colors.setGravity(Gravity.CENTER_VERTICAL);
+        int selectedColor = AnigramConfig.getInt(COLOR_KEY, DEFAULT_COLOR);
         for (int color : COLORS) {
             FrameLayout swatch = new FrameLayout(context);
-            GradientDrawable dot = new GradientDrawable();
-            dot.setShape(GradientDrawable.OVAL);
-            dot.setColor(color);
-            swatch.setBackground(dot);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(AndroidUtilities.dp(36), AndroidUtilities.dp(36));
-            lp.setMargins(0, 0, AndroidUtilities.dp(12), AndroidUtilities.dp(12));
+            swatch.setPadding(AndroidUtilities.dp(5), AndroidUtilities.dp(5), AndroidUtilities.dp(5), AndroidUtilities.dp(5));
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.OVAL);
+            ring.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            ring.setStroke(AndroidUtilities.dp(color == selectedColor ? 3 : 1),
+                    color == selectedColor ? 0xFF8654E8 : 0x55888888);
+            swatch.setBackground(ring);
+            View dot = new View(context);
+            GradientDrawable dotBackground = new GradientDrawable();
+            dotBackground.setShape(GradientDrawable.OVAL);
+            dotBackground.setColor(color);
+            dot.setBackground(dotBackground);
+            swatch.addView(dot, new FrameLayout.LayoutParams(AndroidUtilities.dp(28), AndroidUtilities.dp(28), Gravity.CENTER));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(AndroidUtilities.dp(44), AndroidUtilities.dp(44));
+            lp.setMargins(0, 0, AndroidUtilities.dp(10), AndroidUtilities.dp(12));
             colors.addView(swatch, lp);
-            swatch.setContentDescription(String.format("#%08X", color));
+            swatch.setContentDescription(String.format("#%08X%s", color, color == selectedColor ? ", выбран" : ""));
             swatch.setOnClickListener(v -> {
                 AnigramConfig.setInt(COLOR_KEY, color);
+                for (int i = 0; i < colors.getChildCount(); i++) {
+                    View child = colors.getChildAt(i);
+                    if (child instanceof FrameLayout && child.getBackground() instanceof GradientDrawable) {
+                        ((GradientDrawable) child.getBackground()).setStroke(AndroidUtilities.dp(COLORS[i] == color ? 3 : 1),
+                                COLORS[i] == color ? 0xFF8654E8 : 0x55888888);
+                    }
+                }
                 updatePreview();
             });
         }
