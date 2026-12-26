@@ -18609,12 +18609,15 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (isAnigramPrivacyEnabled("spy_edit_history")) {
                     int editDate = message.edit_date != 0 ? message.edit_date : message.date;
                     MessageObject previousMessage = dialogMessagesByIds.get(message.id);
-                    if (previousMessage != null && previousMessage.messageOwner != null) {
+                    if (previousMessage != null && previousMessage.messageOwner != null
+                            && previousMessage.getDialogId() == anigramEditDialogId) {
                         String previousText = previousMessage.messageOwner.message;
                         if (previousText != null && !previousText.equals(message.message)) {
                             getMessagesStorage().saveAnigramMessageEdit(anigramEditDialogId, message.id, previousText, editDate);
                         }
                     } else {
+                        // The in-memory ID map can contain a message from another dialog with the same ID.
+                        // In that case, read the previous version from this dialog's database row instead.
                         getMessagesStorage().saveAnigramMessageEditFromDatabase(anigramEditDialogId, message.id, message.message, editDate);
                     }
                 }
