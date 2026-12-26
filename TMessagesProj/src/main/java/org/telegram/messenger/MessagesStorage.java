@@ -14986,6 +14986,10 @@ public class MessagesStorage extends BaseController {
                 }
             } else {
                 long currentUser = getUserConfig().getClientUserId();
+                android.content.Context spyContext = ApplicationLoader.applicationContext;
+                boolean saveSpyDeleted = spyContext != null
+                        && spyContext.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE)
+                        .getBoolean("spy_deleted_messages", false);
 
                 ArrayList<Integer> unknownMessages = new ArrayList<>(messages);
                 ArrayList<Integer> unknownMessagesInTopics = new ArrayList<>(messages);
@@ -15033,7 +15037,7 @@ public class MessagesStorage extends BaseController {
                                 }
                             }
                         }
-                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser) {
+                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser && !saveSpyDeleted) {
                             continue;
                         }
                         NativeByteBuffer data = cursor.byteBufferValue(1);
@@ -15041,9 +15045,7 @@ public class MessagesStorage extends BaseController {
                             TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                             if (message != null) {
                                 message.readAttachPath(data, currentUser);
-                                if (!message.out && ApplicationLoader.applicationContext != null
-                                        && ApplicationLoader.applicationContext.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_deleted_messages", false)
-                                        && !isAnigramSpyExcludedInternal(did)) {
+                                if (!message.out && saveSpyDeleted && !isAnigramSpyExcludedInternal(did)) {
                                     SQLitePreparedStatement spyState = null;
                                     try {
                                         spyState = database.executeFast("INSERT OR REPLACE INTO anigram_deleted_messages(dialog_id, message_id, message_text, deleted_at) VALUES(?, ?, ?, ?)");
