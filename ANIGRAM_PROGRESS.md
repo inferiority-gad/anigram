@@ -244,3 +244,9 @@ Requested stages and verified state at audit:
 - Hardened the database deletion path: Spy Mode now records only successfully deserialized incoming messages in this path, and skips outgoing messages. This aligns it with the main deletion-capture path and avoids retaining the user's own sent messages as intercepted deletions.
 - Added a null guard around message deserialization before reading message fields.
 - Runtime verification remains pending on a built APK.
+
+
+## 2026-12-26 — customization wording correction
+
+- Replaced the inaccurate “preview” wording on the customization screen: no live message-style preview is currently rendered there.
+- The screen now states that deleted-message styling and the Ghost indicator are not yet connected to chat rendering and will appear after implementation and testing.
