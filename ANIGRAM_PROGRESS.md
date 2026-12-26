@@ -230,3 +230,10 @@ Requested stages and verified state at audit:
 - Kept the visual sample but explicitly labelled it as a preview, not a live feature.
 - Kept the profile ID/DC display option, which is wired into ProfileActivity.
 - Spy history audit: the viewer reads the combined local deleted-message and previous-edit tables, newest first, capped at 200 entries. Deleted-message capture runs before local deletion processing; only incoming messages present in the local database can be retained. This remains best-effort local capture, not a server archive.
+
+
+## 2026-12-26 — Spy Mode edit-history dialog guard
+
+- Tightened edit-history capture: an in-memory message is now used as the previous version only when its dialog ID matches the edited message's dialog ID.
+- If the in-memory ID lookup returns a message from a different dialog (message IDs can repeat across chats), capture falls back to the edited message's own dialog database row.
+- This prevents a same-ID message from another chat being saved as the previous version. Runtime behavior still requires APK/device testing.
