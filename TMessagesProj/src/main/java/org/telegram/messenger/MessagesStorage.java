@@ -5238,7 +5238,7 @@ public class MessagesStorage extends BaseController {
                         data.reuse();
                     }
                 }
-                if (outgoing || messageText == null || isAnigramSpyExcludedInternal(did)) {
+                if (outgoing || TextUtils.isEmpty(messageText) || messageText.trim().isEmpty() || isAnigramSpyExcludedInternal(did)) {
                     continue;
                 }
                 SQLitePreparedStatement state = null;
