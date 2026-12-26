@@ -104,7 +104,7 @@ public class AnigramSpyHistoryActivity extends BaseFragment {
                 copy.setText("Копировать текст");
                 copy.setTextSize(13);
                 copy.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
-                copy.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+                copy.setTextColor(0xFF9B6DFF);
                 copy.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
                 copy.setPadding(0, AndroidUtilities.dp(10), 0, 0);
                 if (item.text == null || item.text.isEmpty()) {

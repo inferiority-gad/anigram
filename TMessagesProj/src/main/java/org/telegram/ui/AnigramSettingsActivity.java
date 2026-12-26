@@ -506,7 +506,7 @@ public class AnigramSettingsActivity extends BaseFragment {
                 title.setText(row.title);
                 detail.setText(row.detail == null ? "" : row.detail);
                 icon.setImageResource(row.icon);
-                int tileColor = "ghost".equals(row.target) ? 0xFF7652D6 : "spy".equals(row.target) ? 0xFF26A69A : "custom".equals(row.target) ? 0xFFE65B9A : "general".equals(row.target) ? 0xFF7B61D1 : "support".equals(row.target) ? 0xFF0098EA : "server".equals(row.target) ? 0xFF3978D8 : 0xFF8654E8;
+                int tileColor = "ghost".equals(row.target) ? 0xFF7652D6 : "spy".equals(row.target) ? 0xFF26A69A : "custom".equals(row.target) ? 0xFFE65B9A : "general".equals(row.target) ? 0xFF7B61D1 : "support".equals(row.target) ? 0xFF9B6DFF : "server".equals(row.target) ? 0xFF7652D6 : 0xFF8654E8;
                 GradientDrawable tile = new GradientDrawable();
                 tile.setColor(tileColor);
                 tile.setCornerRadius(AndroidUtilities.dp(12));

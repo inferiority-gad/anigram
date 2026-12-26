@@ -71,7 +71,7 @@ public class AnigramSupportActivity extends BaseFragment {
         tonRow.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
         FrameLayout tonTile = new FrameLayout(context);
         android.graphics.drawable.GradientDrawable tonTileBg = new android.graphics.drawable.GradientDrawable();
-        tonTileBg.setColor(0xFF0098EA);
+        tonTileBg.setColor(0xFF8654E8);
         tonTileBg.setCornerRadius(AndroidUtilities.dp(12));
         tonTile.setBackground(tonTileBg);
         android.widget.ImageView tonIcon = new android.widget.ImageView(context);
