@@ -5007,25 +5007,32 @@ public class MessagesStorage extends BaseController {
             if (statement != null) statement.dispose();
         }
     }
-    public interface AnigramSpyExceptionsCallback { void onLoaded(ArrayList<Long> dialogIds); }
+    public interface AnigramSpyExceptionsCallback { void onLoaded(ArrayList<Long> dialogIds, String error); }
+    public interface AnigramSpyExceptionSaveCallback { void onComplete(boolean saved); }
     public interface AnigramSpyExportCallback { void onComplete(java.io.File file, String error); }
 
     public void getAnigramSpyExceptions(AnigramSpyExceptionsCallback callback) {
         storageQueue.postRunnable(() -> {
             ArrayList<Long> ids = new ArrayList<>();
             SQLiteCursor cursor = null;
+            String error = null;
             try {
                 cursor = database.queryFinalized("SELECT dialog_id FROM anigram_spy_exceptions ORDER BY dialog_id");
                 while (cursor.next()) ids.add(cursor.longValue(0));
             } catch (Exception e) {
                 checkSQLException(e);
+                error = e.getMessage() == null ? "Не удалось прочитать исключения Spy Mode" : e.getMessage();
             } finally { if (cursor != null) cursor.dispose(); }
-            AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onLoaded(ids); });
+            final String resultError = error;
+            AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onLoaded(ids, resultError); });
         });
     }
 
-    public void setAnigramSpyException(long dialogId, boolean excluded, Runnable callback) {
-        if (dialogId == 0) return;
+    public void setAnigramSpyException(long dialogId, boolean excluded, AnigramSpyExceptionSaveCallback callback) {
+        if (dialogId == 0) {
+            AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onComplete(false); });
+            return;
+        }
         storageQueue.postRunnable(() -> {
             SQLitePreparedStatement statement = null;
             boolean saved = false;
@@ -5041,9 +5048,8 @@ public class MessagesStorage extends BaseController {
             } catch (Exception e) {
                 checkSQLException(e);
             } finally { if (statement != null) statement.dispose(); }
-            if (saved) {
-                AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.run(); });
-            }
+            final boolean result = saved;
+            AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onComplete(result); });
         });
     }
 
