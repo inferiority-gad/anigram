@@ -5203,57 +5203,62 @@ public class MessagesStorage extends BaseController {
         if (app == null || !app.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_deleted_messages", false) || messages == null || messages.isEmpty()) {
             return;
         }
+        storageQueue.postRunnable(() -> markAnigramMessagesAsDeletedInternal(dialogId, messages));
+    }
+
+    private void markAnigramMessagesAsDeletedInternal(long dialogId, ArrayList<Integer> messages) {
+        if (messages == null || messages.isEmpty()) {
+            return;
+        }
         final String ids = TextUtils.join(",", messages);
-        storageQueue.postRunnable(() -> {
-            SQLiteCursor cursor = null;
-            try {
-                String query = dialogId == 0
-                        ? String.format(Locale.US, "SELECT uid, data, mid FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0", ids)
-                        : String.format(Locale.US, "SELECT uid, data, mid FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, dialogId);
-                cursor = database.queryFinalized(query);
-                while (cursor.next()) {
-                    long did = cursor.longValue(0);
-                    NativeByteBuffer data = cursor.byteBufferValue(1);
-                    int mid = cursor.intValue(2);
-                    String messageText = null;
-                    boolean outgoing = false;
-                    if (data != null) {
-                        try {
-                            TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                            if (message != null) {
-                                message.readAttachPath(data, getUserConfig().getClientUserId());
-                                outgoing = message.out;
-                                messageText = message.message == null ? "" : message.message;
-                            }
-                        } finally {
-                            data.reuse();
-                        }
-                    }
-                    if (outgoing || messageText == null || isAnigramSpyExcludedInternal(did)) {
-                        continue;
-                    }
-                    SQLitePreparedStatement state = null;
+        SQLiteCursor cursor = null;
+        try {
+            String query = dialogId == 0
+                    ? String.format(Locale.US, "SELECT uid, data, mid FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0", ids)
+                    : String.format(Locale.US, "SELECT uid, data, mid FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, dialogId);
+            cursor = database.queryFinalized(query);
+            while (cursor.next()) {
+                long did = cursor.longValue(0);
+                NativeByteBuffer data = cursor.byteBufferValue(1);
+                int mid = cursor.intValue(2);
+                String messageText = null;
+                boolean outgoing = false;
+                if (data != null) {
                     try {
-                        state = database.executeFast("INSERT OR REPLACE INTO anigram_deleted_messages(dialog_id, message_id, message_text, deleted_at) VALUES(?, ?, ?, ?)");
-                        state.bindLong(1, did);
-                        state.bindInteger(2, mid);
-                        state.bindString(3, messageText);
-                        state.bindLong(4, System.currentTimeMillis() / 1000L);
-                        state.step();
-                    } finally {
-                        if (state != null) {
-                            state.dispose();
+                        TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                        if (message != null) {
+                            message.readAttachPath(data, getUserConfig().getClientUserId());
+                            outgoing = message.out;
+                            messageText = message.message == null ? "" : message.message;
                         }
+                    } finally {
+                        data.reuse();
                     }
                 }
-            } catch (Exception e) {
-                checkSQLException(e);
-            } finally {
-                if (cursor != null) {
-                    cursor.dispose();
+                if (outgoing || messageText == null || isAnigramSpyExcludedInternal(did)) {
+                    continue;
+                }
+                SQLitePreparedStatement state = null;
+                try {
+                    state = database.executeFast("INSERT OR REPLACE INTO anigram_deleted_messages(dialog_id, message_id, message_text, deleted_at) VALUES(?, ?, ?, ?)");
+                    state.bindLong(1, did);
+                    state.bindInteger(2, mid);
+                    state.bindString(3, messageText);
+                    state.bindLong(4, System.currentTimeMillis() / 1000L);
+                    state.step();
+                } finally {
+                    if (state != null) {
+                        state.dispose();
+                    }
                 }
             }
-        });
+        } catch (Exception e) {
+            checkSQLException(e);
+        } finally {
+            if (cursor != null) {
+                cursor.dispose();
+            }
+        }
     }
 
     public void saveAnigramMessageEditFromDatabase(long dialogId, int messageId, String newText, int editDate) {
@@ -14920,6 +14925,9 @@ public class MessagesStorage extends BaseController {
         SQLiteCursor cursor = null;
         SQLitePreparedStatement state = null;
         try {
+            if (mode == ChatActivity.MODE_DEFAULT) {
+                markAnigramMessagesAsDeletedInternal(dialogId, messages);
+            }
             if (getUserConfig().getClientUserId() == dialogId) {
                 database.executeFast(String.format(Locale.US, "DELETE FROM tag_message_id WHERE mid IN(%s)", TextUtils.join(",", messages))).stepThis().dispose();
             }
