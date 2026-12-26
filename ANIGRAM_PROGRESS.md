@@ -387,3 +387,9 @@ Requested stages and verified state at audit:
 ### Spy Mode — outgoing edit-history exclusion
 - Both the in-memory edit capture path and the database fallback now skip outgoing messages. This keeps the edit-history feature limited to incoming message text, matching the deleted-message capture policy.
 - This is a source-level guard; incoming/outgoing edit behavior still needs device verification.
+
+
+### Spy Mode — storage-queue ordering audit
+- Verified the update-processing order for edit-history fallback: the previous message is read from `messages_v2` and the capture task is posted to the storage queue while updates are being processed; the updated message batch is queued for `putMessages` later in the same processing flow. The FIFO storage queue therefore reads the prior row before it is replaced in this path.
+- Verified ordinary message deletion queues `markAnigramMessagesAsDeleted` immediately before the regular `markMessagesAsDeleted` operation, preserving capture-before-delete ordering on the same storage queue.
+- These are source-order checks; device-level tests with real incoming edits/deletions are still required.
