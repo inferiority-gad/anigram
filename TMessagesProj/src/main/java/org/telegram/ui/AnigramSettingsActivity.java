@@ -1,6 +1,7 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.net.Uri;
 import android.content.SharedPreferences;
 import android.content.ContentValues;
 import android.os.Build;
