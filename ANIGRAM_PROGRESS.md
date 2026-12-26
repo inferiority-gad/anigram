@@ -270,3 +270,9 @@ Requested stages and verified state at audit:
 - The history viewer queries both local tables, sorts by event date descending, and displays at most 200 combined entries. This is a display limit, not a retention/cleanup policy; older records can remain in the local database.
 - The viewer supports text selection and tap-to-copy. It does not yet navigate back to the original chat/message or provide per-entry deletion controls.
 - These findings are source-level only. Actual capture, persistence after restart, export, and UI behavior still require installation and device testing. Spy Mode is not a server-side archive and cannot recover events the client never received.
+
+## Spy history copy UX — 2026-12-26
+
+- Replaced the whole-card tap-to-copy gesture with a visible, dedicated “Копировать текст” action on each history card.
+- Kept message text selectable, so users can select only part of a saved message without triggering a copy of the entire entry.
+- Device verification is still required for touch behavior and clipboard access.
