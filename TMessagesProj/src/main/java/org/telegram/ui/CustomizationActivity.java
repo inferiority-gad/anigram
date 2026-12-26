@@ -105,6 +105,7 @@ public class CustomizationActivity extends BaseFragment {
                     if (child instanceof FrameLayout && child.getBackground() instanceof GradientDrawable) {
                         ((GradientDrawable) child.getBackground()).setStroke(AndroidUtilities.dp(COLORS[i] == color ? 3 : 1),
                                 COLORS[i] == color ? 0xFF8654E8 : 0x55888888);
+                        child.setContentDescription(String.format("#%08X%s", COLORS[i], COLORS[i] == color ? ", выбран" : ""));
                     }
                 }
                 updatePreview();
@@ -113,11 +114,11 @@ public class CustomizationActivity extends BaseFragment {
         root.addView(colors, match());
 
         HeaderCell settingsHeader = new HeaderCell(context);
-        settingsHeader.setText("НАСТРОЙКИ ПРЕДПРОСМОТРА");
+        settingsHeader.setText("ОФОРМЛЕНИЕ В ЧАТАХ И ПРОФИЛЕ");
         root.addView(settingsHeader, match());
         addSwitch(root, context, "Показывать метку удаления в чатах", "custom_deleted_marker", true);
         addSwitch(root, context, "Полупрозрачные удалённые сообщения", "custom_deleted_translucent", false);
-        addSwitch(root, context, "Показывать ID и DC в профиле", "custom_profile_id_dc", true);
+        addSwitch(root, context, "Показывать ID и дата-центр фото в профиле", "custom_profile_id_dc", true);
 
         TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
         info.setText("Цвет метки, её отображение и полупрозрачность применяются к удалённым сообщениям, которые Spy Mode смог сохранить и пометить в истории чата. ID и DC — отдельная настройка технических данных профиля. Охват зависит от того, успел ли клиент получить исходное сообщение и событие удаления.");
