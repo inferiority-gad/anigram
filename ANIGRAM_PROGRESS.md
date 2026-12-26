@@ -313,3 +313,11 @@ Requested stages and verified state at audit:
 
 - Found that the owner's profile uses a restrictive `isEnabled` allowlist. The newly added Anigram ID/DC row was rendered but omitted from that allowlist, so its row tap/copy action could be disabled on the owner's own profile.
 - Added `anigramIdDcRow` to the enabled-row condition. The existing row renderer and copy action are unchanged. APK/device verification is still required.
+
+## Spy Mode storage and history audit — 2026-12-26
+
+- Confirmed the deleted-message path is connected to incoming delete updates: with Spy Mode enabled, the client captures stored message text before the normal deletion path and keeps the local message row available for deleted-state UI handling.
+- Capture queries the local message database, filters outgoing messages and configured exclusions, and stores text plus dialog/message IDs and deletion time. Messages unavailable in the local database, media payloads, and missed events cannot be reconstructed.
+- Edit-history capture stores previous text versions in local SQLite, with a same-dialog check for the in-memory message and a database fallback when needed.
+- The history screen combines deleted-message and edit rows, orders them newest first, and limits visible results to 200. Export copies both tables and all stored rows, not just the visible 200.
+- This is a source-level audit only. Runtime ordering, persistence after restart, channel/secret-chat coverage, and export opening still require APK/device tests.
