@@ -415,3 +415,9 @@ Requested stages and verified state at audit:
 - Removed the deleted-message visibility and translucency switches from Customization because they are not connected to real chat-cell rendering. The color picker is explicitly a preview-only control; its description no longer claims to style real deleted messages.
 - Kept the profile ID/photo-DC switch, which is wired to the owner's profile technical row.
 - This correction supersedes the immediately preceding commit's unsupported story-toggle and chat-style claims. CI and Android runtime verification remain pending.
+
+
+## Theme consistency — Anigram sub-screens — 2026-12-26
+
+- Applied the active Telegram theme's action-bar background to Customization, Owner Panel, Support, and the Anigram connection screen. Main Anigram Settings and Spy history already used the theme-derived action-bar color.
+- This prevents these screens from retaining a transparent or default-black header when the user switches between light and dark themes. Device contrast and status-bar appearance still require runtime verification.

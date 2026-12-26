@@ -55,6 +55,7 @@ public class AnigramAdminActivity extends BaseFragment {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle("Owner Panel");
+        actionBar.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefault));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick(){@Override public void onItemClick(int id){if(id==-1)finishFragment();}});
         listView=new RecyclerListView(context);
         listView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
