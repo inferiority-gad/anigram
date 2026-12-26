@@ -92,7 +92,8 @@ public class AnigramSpyHistoryActivity extends BaseFragment {
                 bodyParams.topMargin = AndroidUtilities.dp(6);
                 card.addView(body, bodyParams);
                 TextView meta = new TextView(getParentActivity());
-                meta.setText("ID сообщения: " + item.messageId + " · " + format.format(new Date(item.date * 1000L)));
+                String dateLabel = item.date > 0 ? format.format(new Date(item.date * 1000L)) : "дата неизвестна";
+                meta.setText("ID сообщения: " + item.messageId + " · " + dateLabel);
                 meta.setTextSize(11);
                 meta.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
                 LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(-1, -2);
