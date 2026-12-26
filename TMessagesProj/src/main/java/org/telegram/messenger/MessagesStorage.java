@@ -5207,7 +5207,10 @@ public class MessagesStorage extends BaseController {
     }
 
     private void markAnigramMessagesAsDeletedInternal(long dialogId, ArrayList<Integer> messages) {
-        if (messages == null || messages.isEmpty()) {
+        android.content.Context app = ApplicationLoader.applicationContext;
+        if (app == null
+                || !app.getSharedPreferences("anigram_config", android.content.Context.MODE_PRIVATE).getBoolean("spy_deleted_messages", false)
+                || messages == null || messages.isEmpty()) {
             return;
         }
         final String ids = TextUtils.join(",", messages);
