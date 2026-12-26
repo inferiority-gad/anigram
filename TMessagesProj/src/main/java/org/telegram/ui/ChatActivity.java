@@ -26353,6 +26353,27 @@ public class ChatActivity extends BaseFragment implements
                         }
                     }
                 }
+                boolean keepAnigramDeletedTextInOpenChat =
+                        org.telegram.messenger.AnigramConfig.isEnabled("spy_deleted_messages")
+                                && currentEncryptedChat == null
+                                && chatMode == MODE_DEFAULT
+                                && obj.type == MessageObject.TYPE_TEXT
+                                && obj.getGroupId() == 0
+                                && obj.messageOwner != null
+                                && !obj.messageOwner.out
+                                && !obj.scheduled
+                                && !TextUtils.isEmpty(obj.messageOwner.message)
+                                && !obj.messageOwner.message.trim().isEmpty();
+                if (keepAnigramDeletedTextInOpenChat) {
+                    // Keep an already-loaded incoming text message visible in this open chat.
+                    // Spy history stores the persistent copy after the chat is reopened.
+                    obj.deleted = true;
+                    if (editingMessageObject == obj) {
+                        hideFieldPanel(true);
+                    }
+                    updated = true;
+                    continue;
+                }
                 obj.deleted = true;
                 if (obj.scheduled && sent) {
                     obj.scheduledSent = true;
