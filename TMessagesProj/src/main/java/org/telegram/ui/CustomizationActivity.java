@@ -102,7 +102,7 @@ public class CustomizationActivity extends BaseFragment {
         addSwitch(root, context, "Показывать ID и DC в профиле", "custom_profile_id_dc", true);
 
         TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
-        info.setText("Цвет и первые два переключателя меняют только демонстрационный предпросмотр на этой странице. ID и DC — реальная настройка профиля. Интеграция оформления удалённых сообщений в чаты пока не завершена.");
+        info.setText("Цвет метки, её отображение и полупрозрачность применяются к удалённым сообщениям, которые Spy Mode смог сохранить и пометить в истории чата. ID и DC — отдельная настройка технических данных профиля. Охват зависит от того, успел ли клиент получить исходное сообщение и событие удаления.");
         root.addView(info, match());
         updatePreview();
         fragmentView = scroll;
