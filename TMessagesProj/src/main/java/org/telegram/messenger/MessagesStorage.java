@@ -4997,8 +4997,7 @@ public class MessagesStorage extends BaseController {
         SQLitePreparedStatement statement = null;
         try {
             statement = database.executeFast("SELECT 1 FROM anigram_spy_exceptions WHERE dialog_id = ? LIMIT 1");
-            statement.bindLong(1, dialogId);
-            cursor = statement.query();
+            cursor = statement.query(new Object[]{dialogId});
             return cursor.next();
         } catch (Exception e) {
             checkSQLException(e);
