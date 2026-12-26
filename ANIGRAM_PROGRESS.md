@@ -301,3 +301,10 @@ Requested stages and verified state at audit:
 - Traced the online-status update branch in `MessagesController`: when `ghost_no_online` is enabled, periodic online refresh requests are skipped; when the client enters the paused/offline branch, it can send the normal offline status update.
 - Clarified the settings description: this is not a guarantee of instant disappearance of an already-active status. Timing, connectivity, and Telegram privacy settings still matter.
 - Typing suppression covers the shared outgoing typing/uploading action path. Read-confirmation guards cover the main content-read, mention-read, queued-read, and dialog-read paths. Secret-chat behavior remains subject to separate testing and is not promised as universally hidden.
+
+## Spy Mode storage-path audit — 2026-12-26
+
+- Traced the delete-update handler: it calls `markAnigramMessagesAsDeleted` on the storage queue before the normal local deletion handling, and the capture routine resolves the dialog ID from the stored row. Normal non-channel IDs and channel-scoped IDs use separate queries.
+- Incoming text is saved locally; outgoing messages and chats in the Spy Mode exception list are skipped. The history screen combines deleted-message records and previous edit versions, newest first, with a 200-row display cap.
+- Export copies both history tables. This remains best-effort client-side text history: it cannot recover events the client never received and does not archive media payloads.
+- No additional source change was justified by this pass; runtime behavior, deletion races, and persistence still require APK/device testing.
