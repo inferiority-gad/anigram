@@ -295,3 +295,9 @@ Requested stages and verified state at audit:
 - Added the Anigram ID / profile-photo data-center row to the account owner's own profile screen, controlled by the existing `custom_profile_id_dc` preference.
 - The row reuses the existing profile-cell binder and copy-ID action; it does not create or fabricate profile data. Native Telegram username and bio rows remain unchanged.
 - Needs APK/device verification to confirm placement and rendering in the account owner's profile view.
+
+## Ghost Mode online-status audit — 2026-12-26
+
+- Traced the online-status update branch in `MessagesController`: when `ghost_no_online` is enabled, periodic online refresh requests are skipped; when the client enters the paused/offline branch, it can send the normal offline status update.
+- Clarified the settings description: this is not a guarantee of instant disappearance of an already-active status. Timing, connectivity, and Telegram privacy settings still matter.
+- Typing suppression covers the shared outgoing typing/uploading action path. Read-confirmation guards cover the main content-read, mention-read, queued-read, and dialog-read paths. Secret-chat behavior remains subject to separate testing and is not promised as universally hidden.
