@@ -250,3 +250,9 @@ Requested stages and verified state at audit:
 
 - Replaced the inaccurate “preview” wording on the customization screen: no live message-style preview is currently rendered there.
 - The screen now states that deleted-message styling and the Ghost indicator are not yet connected to chat rendering and will appear after implementation and testing.
+
+
+## 2026-12-26 — Ghost Mode read-receipt coverage
+
+- Added the Ghost Mode read-receipt guard to the separate media-content read path and both mention-read entry points in MessagesController.
+- This closes client-side paths that could otherwise send content-read or mention-read requests while `ghost_no_read` is enabled. Runtime behavior still requires device testing; this is not a guarantee of universal invisibility.
