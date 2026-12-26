@@ -113,7 +113,12 @@ public class AnigramAdminActivity extends BaseFragment {
     private void showTargetDialog(){
         EditText input=new EditText(getParentActivity());
         input.setSingleLine(true); input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setHint("8218448735, -100… или @username"); input.setText(targetValue);
+        String targetHint = "official".equals(selectedBadge)
+                ? "@anigram_official, @AnigramReleases или @anigramchat"
+                : "developer".equals(selectedBadge)
+                        ? "ID владельца или его @username"
+                        : "ID пользователя, ID группы или @username";
+        input.setHint(targetHint); input.setText(targetValue);
         new android.app.AlertDialog.Builder(getParentActivity()).setTitle("Цель значка").setView(input)
                 .setPositiveButton("Сохранить",(d,w)->{targetValue=input.getText().toString().trim();rebuildRows("—","—");})
                 .setNegativeButton("Отмена",null).show();
@@ -168,6 +173,19 @@ public class AnigramAdminActivity extends BaseFragment {
     }
     private void badgeAction(boolean revoke){
         String id=targetValue.trim();if(id.isEmpty()){error("Сначала укажи ID или @username");return;}
+        if(revoke && ("developer".equals(selectedBadge) || "official".equals(selectedBadge))){
+            error("Системные значки владельца и официальных ресурсов не снимаются через эту панель.");
+            return;
+        }
+        if("official".equals(selectedBadge)){
+            String username=id.replaceFirst("^@","");
+            if(!"anigram_official".equalsIgnoreCase(username)
+                    && !"AnigramReleases".equalsIgnoreCase(username)
+                    && !"anigramchat".equalsIgnoreCase(username)){
+                error("Для официального значка укажи один из официальных @username Anigram.");
+                return;
+            }
+        }
         JSONObject body=new JSONObject();try{
             if(id.startsWith("@")||id.matches("[A-Za-z][A-Za-z0-9_]{4,31}"))body.put("username",id.replaceFirst("^@",""));
             else if(id.matches("-?[0-9]+")&&!"0".equals(id))body.put("telegram_id",id);
