@@ -1,10 +1,8 @@
 package org.telegram.ui;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.ContentValues;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
@@ -58,9 +56,6 @@ public class AnigramSettingsActivity extends BaseFragment {
     private static final int HEADER = 0, INFO = 1, NAV = 2, CHECK = 3, HERO = 4, SHADOW = 5, SLIDER = 6;
     private static final String PRIVATE_PREFS = "anigram_private";
     private static final String SESSION_TOKEN = "session_token";
-    private static final int REQUEST_PROFILE_BACKGROUND = 7624;
-    private static final String PROFILE_CUSTOM_PREFS = "anigram_profile_customization";
-    private static final String PROFILE_BACKGROUND_URI = "profile_background_uri";
     private final String screen;
     private RecyclerListView listView;
     private ListAdapter adapter;
@@ -192,9 +187,6 @@ public class AnigramSettingsActivity extends BaseFragment {
         } else {
             rows.add(Row.header("ПРОФИЛЬ"));
             String savedBackground = context.getSharedPreferences(PROFILE_CUSTOM_PREFS, Context.MODE_PRIVATE).getString(PROFILE_BACKGROUND_URI, null);
-            rows.add(Row.nav("Свой фон профиля", savedBackground == null ? "Выбрать изображение из галереи" : "Собственное изображение установлено", "profile_bg_pick", R.drawable.msg_palette));
-            rows.add(Row.nav("Вернуть фон сакуры", "Сбросить собственное изображение", "profile_bg_reset", R.drawable.msg_settings));
-            rows.add(Row.info("Фон применяется только к вашему профилю и хранится локально на этом устройстве."));
             rows.add(Row.shadow());
             rows.add(Row.header("ВНЕШНИЙ ВИД"));
             rows.add(Row.info("ПРЕДПРОСМОТР: сообщение удалено · 12:45"));
@@ -227,8 +219,6 @@ public class AnigramSettingsActivity extends BaseFragment {
             else if ("spy_exceptions".equals(row.target)) showSpyExceptions();
             else if ("spy_export".equals(row.target)) exportSpyDatabase();
             else if ("spy_history".equals(row.target)) presentFragment(new AnigramSpyHistoryActivity());
-            else if ("profile_bg_pick".equals(row.target)) chooseProfileBackground();
-            else if ("profile_bg_reset".equals(row.target)) resetProfileBackground();
         } else if (row.type == CHECK) {
             SharedPreferences prefs = preferences(getParentActivity());
             boolean next = !prefs.getBoolean(row.key, false);
@@ -241,54 +231,6 @@ public class AnigramSettingsActivity extends BaseFragment {
             } else {
                 adapter.notifyItemChanged(position);
             }
-        }
-    }
-
-
-    private void chooseProfileBackground() {
-        Context context = getParentActivity();
-        if (context == null) return;
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("image/*");
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        try {
-            startActivityForResult(intent, REQUEST_PROFILE_BACKGROUND);
-        } catch (Exception e) {
-            Toast.makeText(context, "Не удалось открыть галерею", Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void resetProfileBackground() {
-        Context context = getParentActivity();
-        if (context == null) return;
-        context.getSharedPreferences(PROFILE_CUSTOM_PREFS, Context.MODE_PRIVATE).edit().remove(PROFILE_BACKGROUND_URI).apply();
-        if (adapter != null) {
-            adapter.allItems.clear();
-            adapter.allItems.addAll(rows(context));
-            adapter.filter("");
-        }
-        Toast.makeText(context, "Установлен фон сакуры", Toast.LENGTH_SHORT).show();
-    }
-
-    @Override
-    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
-        super.onActivityResultFragment(requestCode, resultCode, data);
-        if (requestCode != REQUEST_PROFILE_BACKGROUND || resultCode != android.app.Activity.RESULT_OK || data == null || data.getData() == null) return;
-        Context context = getParentActivity();
-        if (context == null) return;
-        Uri uri = data.getData();
-        try {
-            context.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            context.getSharedPreferences(PROFILE_CUSTOM_PREFS, Context.MODE_PRIVATE).edit().putString(PROFILE_BACKGROUND_URI, uri.toString()).apply();
-            if (adapter != null) {
-                adapter.allItems.clear();
-                adapter.allItems.addAll(rows(context));
-                adapter.filter("");
-            }
-            Toast.makeText(context, "Фон профиля сохранён", Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            Toast.makeText(context, "Не удалось сохранить доступ к изображению", Toast.LENGTH_LONG).show();
         }
     }
 
