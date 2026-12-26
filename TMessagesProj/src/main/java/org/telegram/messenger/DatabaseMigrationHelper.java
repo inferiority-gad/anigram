@@ -1771,6 +1771,29 @@ public class DatabaseMigrationHelper {
                 newDatabase.executeFast(String.format(Locale.US, "INSERT OR IGNORE INTO %s SELECT * FROM old.%s;", tableName, tableName)).stepThis().dispose();
             }
 
+            // Anigram tables are optional in older Telegram databases. Copy them only when
+            // the source database actually contains the table, so recovery remains backward-compatible.
+            String[] anigramTables = new String[] {
+                    "anigram_message_edits",
+                    "anigram_deleted_messages",
+                    "anigram_spy_exceptions"
+            };
+            for (String tableName : anigramTables) {
+                SQLiteCursor tableCursor = null;
+                try {
+                    tableCursor = newDatabase.queryFinalized(String.format(Locale.US,
+                            "SELECT 1 FROM old.sqlite_master WHERE type = 'table' AND name = '%s' LIMIT 1", tableName));
+                    if (tableCursor.next()) {
+                        newDatabase.executeFast(String.format(Locale.US,
+                                "INSERT OR IGNORE INTO %s SELECT * FROM old.%s;", tableName, tableName)).stepThis().dispose();
+                    }
+                } finally {
+                    if (tableCursor != null) {
+                        tableCursor.dispose();
+                    }
+                }
+            }
+
             SQLiteCursor cursor = newDatabase.queryFinalized("SELECT did FROM old.dialogs");
 
             while (cursor.next()) {
