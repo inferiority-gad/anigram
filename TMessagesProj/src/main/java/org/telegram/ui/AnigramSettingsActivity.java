@@ -215,14 +215,7 @@ public class AnigramSettingsActivity extends BaseFragment {
             SharedPreferences prefs = preferences(getParentActivity());
             boolean next = !prefs.getBoolean(row.key, false);
             prefs.edit().putBoolean(row.key, next).apply();
-            if ("ghost_mode_enabled".equals(row.key)) {
-                preferences(getParentActivity()).edit().putBoolean("ghost_expanded", true).apply();
-                adapter.items.clear();
-                adapter.items.addAll(rows(getParentActivity()));
-                adapter.notifyDataSetChanged();
-            } else {
-                adapter.notifyItemChanged(position);
-            }
+            adapter.notifyItemChanged(position);
         }
     }
 
