@@ -283,3 +283,9 @@ Requested stages and verified state at audit:
 - The per-message edit query returns prior text versions ordered oldest to newest. The main Spy history screen instead combines deleted and edited records and shows the newest 200 events across both types.
 - History and export are local database features. Export copies the stored text records; it does not include the original media payloads or reconstruct events missed while the client was offline.
 - Persistence across an app restart follows from storage in the local SQLite database, but successful export/open/restore and restart behavior still need device testing.
+
+## Settings wiring audit — 2026-12-26
+
+- Confirmed the Ghost Mode and Spy Mode switches read and write the same `anigram_config` SharedPreferences namespace used by the feature code, with `apply()` persistence.
+- Removed an obsolete click-handler branch for a `ghost_mode_enabled` key that no longer exists in the visible settings rows. Current individual privacy switches now simply persist their own value and refresh their row.
+- This is a source-level wiring check only; settings surviving process death/relaunch and each feature's runtime behavior still need device verification.
