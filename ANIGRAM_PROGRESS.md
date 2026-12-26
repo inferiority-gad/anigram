@@ -256,3 +256,9 @@ Requested stages and verified state at audit:
 
 - Added the Ghost Mode read-receipt guard to the separate media-content read path and both mention-read entry points in MessagesController.
 - This closes client-side paths that could otherwise send content-read or mention-read requests while `ghost_no_read` is enabled. Runtime behavior still requires device testing; this is not a guarantee of universal invisibility.
+
+
+## 2026-12-26 — Profile technical label accuracy
+
+- Clarified the Anigram profile technical row label: its DC value comes from the profile photo's `dc_id`, not a verified account/server location. The UI now labels it as the photo data center to avoid implying it identifies the user's current location.
+- Native Telegram Bio and username rows remain in place; the Bio editor opens Telegram's existing UserInfoActivity. No fake profile fields were added.
