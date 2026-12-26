@@ -357,3 +357,8 @@ Requested stages and verified state at audit:
 ### Spy Mode — history presentation polish
 - Empty-text history entries retain their explicit “без текста” label but no longer show a copy action that would copy an empty string.
 - History ordering now has deterministic tie-breakers for records with the same timestamp, while keeping newest entries first and the 200-entry limit.
+
+
+### Spy Mode — missing timestamp display
+- History entries with a non-positive timestamp now display “дата неизвестна” instead of a misleading January 1970 date. Valid Unix-second timestamps continue to use the device's localized date/time format.
+- This is a display fallback only; it does not change stored timestamps or infer missing dates.
