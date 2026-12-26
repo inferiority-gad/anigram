@@ -180,3 +180,10 @@ Requested stages and verified state at audit:
 - Decode custom profile backgrounds using RGB_565 with dithering to reduce bitmap memory use.
 - Reject invalid image dimensions and handle a null content stream explicitly; existing fallback-to-Sakura behavior remains in place.
 - This protects the custom background feature from unnecessarily large bitmap allocations. CI and real-device gallery/rotation checks remain required.
+
+## Profile background callback routing fix — 2026-12-26
+
+- Updated the custom-background document picker to call `BaseFragment.startActivityForResult(...)` so Telegram's navigation layout can route the result back to `onActivityResultFragment`.
+- The previous direct `getParentActivity().startActivityForResult(...)` call could bypass that fragment-result path.
+- This is a code-path correction only. Gallery selection, image persistence, reset behavior, and visual appearance still require Android device verification.
+- Fix commit: `6d6f769b86ac95db469494dae3a99e67222eec79`.
