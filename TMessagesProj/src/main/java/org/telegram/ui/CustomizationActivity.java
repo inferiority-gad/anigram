@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -73,7 +74,7 @@ public class CustomizationActivity extends BaseFragment {
         root.addView(previewCard, previewParams);
 
         HeaderCell colorHeader = new HeaderCell(context);
-        colorHeader.setText("ЦВЕТ МЕТКИ");
+        colorHeader.setText("ЦВЕТ ПРЕДПРОСМОТРА");
         root.addView(colorHeader, match());
         LinearLayout colors = new LinearLayout(context);
         colors.setOrientation(LinearLayout.HORIZONTAL);
@@ -111,7 +112,11 @@ public class CustomizationActivity extends BaseFragment {
                 updatePreview();
             });
         }
-        root.addView(colors, match());
+        HorizontalScrollView colorScroll = new HorizontalScrollView(context);
+        colorScroll.setHorizontalScrollBarEnabled(false);
+        colorScroll.setFillViewport(false);
+        colorScroll.addView(colors, new HorizontalScrollView.LayoutParams(-2, -2));
+        root.addView(colorScroll, match());
 
         HeaderCell settingsHeader = new HeaderCell(context);
         settingsHeader.setText("НАСТРОЙКИ ПРОФИЛЯ");
