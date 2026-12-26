@@ -156,3 +156,11 @@ Requested stages and verified state at audit:
 - The outline uses a fixed low-alpha Anigram accent and leaves Telegram theme-derived card fills, row layout, click behavior, other users' profiles, and native media tabs unchanged.
 - This is a visual-only refinement; contrast and appearance in light/dark/AMOLED themes require on-device review.
 - CI verification is pending for this commit.
+
+
+## Profile implementation — stage 5: custom background picker
+
+- Added owner-only actions to the profile's existing overflow menu to choose a custom image or restore the default Sakura background.
+- The picker uses Android's document provider, requests persistent read permission, and stores only the selected content URI locally.
+- The existing background loader applies the selected image; unavailable images fall back to the theme-appropriate Sakura asset.
+- CI compilation and device-level picker/permission verification are pending.

@@ -2528,6 +2528,35 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private static final int ANIGRAM_PROFILE_BACKGROUND_REQUEST = 20341;
+
+    private void openAnigramProfileBackgroundPicker() {
+        if (!myProfile || getParentActivity() == null) {
+            return;
+        }
+        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try {
+            getParentActivity().startActivityForResult(intent, ANIGRAM_PROFILE_BACKGROUND_REQUEST);
+        } catch (Exception e) {
+            FileLog.e(e);
+            BulletinFactory.of(this).createErrorBulletin("Не удалось открыть галерею").show();
+        }
+    }
+
+    private void resetAnigramProfileBackground() {
+        if (!myProfile || getContext() == null || avatarContainer2 == null) {
+            return;
+        }
+        getContext().getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                .edit().remove("profile_background_uri").apply();
+        int fallback = Theme.isCurrentThemeDark() ? R.drawable.anigram_profile_sakura : R.drawable.anigram_profile_sakura_light;
+        avatarContainer2.setBackgroundResource(fallback);
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_done, "Фон профиля возвращён к сакуре").show();
+    }
+
     private void applyAnigramProfileBackground(Context context) {
         int fallback = Theme.isCurrentThemeDark() ? R.drawable.anigram_profile_sakura : R.drawable.anigram_profile_sakura_light;
         String savedUri = context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE).getString("profile_background_uri", null);
@@ -2697,6 +2726,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         presentFragment(fragment);
                     }
+                } else if (id == 20342) {
+                    openAnigramProfileBackgroundPicker();
+                } else if (id == 20343) {
+                    resetAnigramProfileBackground();
                 } else if (id == edit_profile) {
                     presentFragment(new UserInfoActivity());
                 } else if (id == invite_to_group) {
@@ -12202,6 +12235,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateEditColorIcon();
                 if (myProfile) {
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
+                    otherItem.addSubItem(20342, R.drawable.msg_gallery, "Выбрать фон профиля Anigram");
+                    otherItem.addSubItem(20343, R.drawable.msg_delete, "Вернуть фон-сакуру");
                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
                     updateItemsUsername();
                 }
@@ -13033,6 +13068,23 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == ANIGRAM_PROFILE_BACKGROUND_REQUEST) {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null && getContext() != null && myProfile) {
+                Uri uri = data.getData();
+                try {
+                    final int takeFlags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+                    getContext().getContentResolver().takePersistableUriPermission(uri, takeFlags);
+                    getContext().getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                            .edit().putString("profile_background_uri", uri.toString()).apply();
+                    applyAnigramProfileBackground(getContext());
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_done, "Фон профиля Anigram обновлён").show();
+                } catch (Exception e) {
+                    FileLog.e(e);
+                    BulletinFactory.of(this).createErrorBulletin("Не удалось сохранить выбранное изображение").show();
+                }
+            }
+            return;
+        }
         if (imageUpdater != null) {
             imageUpdater.onActivityResult(requestCode, resultCode, data);
         }
