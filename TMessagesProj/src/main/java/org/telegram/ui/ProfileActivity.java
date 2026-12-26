@@ -2528,6 +2528,129 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private static final int ANIGRAM_PROFILE_BACKGROUND_REQUEST = 20341;
+    private static final int ANIGRAM_PROFILE_BACKGROUND_PICK = 20342;
+    private static final int ANIGRAM_PROFILE_BACKGROUND_RESET = 20343;
+
+    private void openAnigramProfileBackgroundPicker() {
+        if (!myProfile || getParentActivity() == null) {
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, ANIGRAM_PROFILE_BACKGROUND_REQUEST);
+        } catch (Exception e) {
+            FileLog.e(e);
+            BulletinFactory.of(this).createErrorBulletin("Не удалось открыть галерею").show();
+        }
+    }
+
+    private void resetAnigramProfileBackground() {
+        if (!myProfile || getContext() == null || avatarContainer2 == null) {
+            return;
+        }
+        Context context = getContext();
+        File savedFile = new File(context.getFilesDir(), "anigram_profile_background.img");
+        if (savedFile.exists() && !savedFile.delete()) {
+            BulletinFactory.of(this).createErrorBulletin("Не удалось удалить пользовательский фон").show();
+            return;
+        }
+        context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                .edit().remove("profile_background_file").apply();
+        applyAnigramProfileBackground(context);
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Фон профиля возвращён к сакуре").show();
+    }
+
+    private boolean saveAnigramProfileBackground(Context context, Uri uri) {
+        File target = new File(context.getFilesDir(), "anigram_profile_background.img");
+        File temporary = new File(context.getFilesDir(), "anigram_profile_background.tmp");
+        long copied = 0;
+        try (java.io.InputStream input = context.getContentResolver().openInputStream(uri);
+             java.io.OutputStream output = new java.io.FileOutputStream(temporary)) {
+            if (input == null) {
+                throw new IllegalStateException("Unable to open selected image");
+            }
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                copied += count;
+                if (copied > 20L * 1024L * 1024L) {
+                    throw new IllegalArgumentException("Profile background image is too large");
+                }
+                output.write(buffer, 0, count);
+            }
+            output.flush();
+        } catch (Exception e) {
+            FileLog.e(e);
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return false;
+        }
+
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(temporary.getAbsolutePath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return false;
+        }
+        if (target.exists() && !target.delete()) {
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return false;
+        }
+        if (!temporary.renameTo(target)) {
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return false;
+        }
+        context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                .edit().putString("profile_background_file", target.getAbsolutePath()).apply();
+        return true;
+    }
+
+    private void applyAnigramProfileBackground(Context context) {
+        if (avatarContainer2 == null) {
+            return;
+        }
+        int fallback = Theme.isCurrentThemeDark()
+                ? R.drawable.anigram_profile_sakura
+                : R.drawable.anigram_profile_sakura_light;
+        String savedPath = context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                .getString("profile_background_file", null);
+        Bitmap bitmap = null;
+        if (savedPath != null && !savedPath.isEmpty()) {
+            File file = new File(savedPath);
+            if (file.isFile()) {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(savedPath, bounds);
+                if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                    BitmapFactory.Options options = new BitmapFactory.Options();
+                    int sample = 1;
+                    while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) {
+                        sample *= 2;
+                    }
+                    options.inSampleSize = sample;
+                    options.inPreferredConfig = Bitmap.Config.RGB_565;
+                    options.inDither = true;
+                    bitmap = BitmapFactory.decodeFile(savedPath, options);
+                }
+            }
+        }
+        if (bitmap != null) {
+            avatarContainer2.setBackground(new BitmapDrawable(context.getResources(), bitmap));
+        } else {
+            context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE)
+                    .edit().remove("profile_background_file").apply();
+            avatarContainer2.setBackgroundResource(fallback);
+        }
+    }
+
     @Override
     public View createView(Context context) {
         Theme.createProfileResources(context);
@@ -2811,6 +2934,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             BulletinFactory.createSaveToGalleryBulletin(ProfileActivity.this, isVideo, null).show();
                         });
                     }
+                } else if (id == ANIGRAM_PROFILE_BACKGROUND_PICK) {
+                    openAnigramProfileBackgroundPicker();
+                } else if (id == ANIGRAM_PROFILE_BACKGROUND_RESET) {
+                    resetAnigramProfileBackground();
                 } else if (id == edit_info) {
                     presentFragment(new UserInfoActivity());
                 } else if (id == edit_color) {
@@ -5328,9 +5455,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         };
         if (myProfile) {
-            avatarContainer2.setBackgroundResource(Theme.isCurrentThemeDark()
-                    ? R.drawable.anigram_profile_sakura
-                    : R.drawable.anigram_profile_sakura_light);
+            applyAnigramProfileBackground(context);
         }
         fallbackImage = new ImageReceiver(avatarContainer2);
         fallbackImage.setRoundRadius(AndroidUtilities.dp(11));
@@ -12178,6 +12303,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateEditColorIcon();
                 if (myProfile) {
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));
+                    otherItem.addSubItem(ANIGRAM_PROFILE_BACKGROUND_PICK, R.drawable.msg_gallery, "Выбрать фон профиля Anigram");
+                    otherItem.addSubItem(ANIGRAM_PROFILE_BACKGROUND_RESET, R.drawable.msg_delete, "Вернуть фон-сакуру");
                     linkItem = otherItem.addSubItem(copy_link_profile, R.drawable.msg_link2, getString(R.string.ProfileCopyLink));
                     updateItemsUsername();
                 }
@@ -13009,6 +13136,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == ANIGRAM_PROFILE_BACKGROUND_REQUEST) {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null && getContext() != null && myProfile) {
+                Context context = getContext();
+                if (saveAnigramProfileBackground(context, data.getData())) {
+                    applyAnigramProfileBackground(context);
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, "Фон профиля Anigram обновлён").show();
+                } else {
+                    BulletinFactory.of(this).createErrorBulletin("Не удалось сохранить изображение. Выберите другое изображение до 20 МБ.").show();
+                }
+            }
+            return;
+        }
         if (imageUpdater != null) {
             imageUpdater.onActivityResult(requestCode, resultCode, data);
         }
