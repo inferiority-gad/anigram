@@ -140,3 +140,11 @@ Requested stages and verified state at audit:
 - Kept the existing native action definitions, touch handling, accessibility provider, and click callbacks unchanged.
 - This is a visual styling pass only; button behavior still requires on-device verification.
 - Stage 3 (custom profile background selection) remains outstanding.
+
+
+## Profile implementation — stage 3: custom background picker
+
+- Added a profile customization entry to choose an image using Android's document picker and persist read access to the selected URI.
+- The signed-in user's profile hero loads the saved image with downsampling; if no image is selected or it becomes unavailable, the theme-appropriate Sakura background is restored.
+- Added a reset action to return to Sakura. Settings are stored locally and do not affect other profiles or Telegram media tabs.
+- CI and runtime verification are pending; do not mark the picker as device-tested until it is exercised on Android.

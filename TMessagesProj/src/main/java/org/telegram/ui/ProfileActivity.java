@@ -2528,6 +2528,39 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private void applyAnigramProfileBackground(Context context) {
+        int fallback = Theme.isCurrentThemeDark() ? R.drawable.anigram_profile_sakura : R.drawable.anigram_profile_sakura_light;
+        String savedUri = context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE).getString("profile_background_uri", null);
+        if (savedUri == null || savedUri.isEmpty()) {
+            avatarContainer2.setBackgroundResource(fallback);
+            return;
+        }
+        android.graphics.Bitmap bitmap = null;
+        try {
+            Uri uri = Uri.parse(savedUri);
+            android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (java.io.InputStream stream = context.getContentResolver().openInputStream(uri)) {
+                android.graphics.BitmapFactory.decodeStream(stream, null, bounds);
+            }
+            android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+            int sample = 1;
+            while (bounds.outWidth / sample > 2048 || bounds.outHeight / sample > 2048) sample *= 2;
+            options.inSampleSize = sample;
+            try (java.io.InputStream stream = context.getContentResolver().openInputStream(uri)) {
+                bitmap = android.graphics.BitmapFactory.decodeStream(stream, null, options);
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        if (bitmap != null) {
+            avatarContainer2.setBackground(new BitmapDrawable(context.getResources(), bitmap));
+        } else {
+            context.getSharedPreferences("anigram_profile_customization", Context.MODE_PRIVATE).edit().remove("profile_background_uri").apply();
+            avatarContainer2.setBackgroundResource(fallback);
+        }
+    }
+
     @Override
     public View createView(Context context) {
         Theme.createProfileResources(context);
@@ -5328,7 +5361,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         };
         if (myProfile) {
-            avatarContainer2.setBackgroundResource(Theme.isCurrentThemeDark() ? R.drawable.anigram_profile_sakura : R.drawable.anigram_profile_sakura_light);
+            applyAnigramProfileBackground(context);
         }
         fallbackImage = new ImageReceiver(avatarContainer2);
         fallbackImage.setRoundRadius(AndroidUtilities.dp(11));
