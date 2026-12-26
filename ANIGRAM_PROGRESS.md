@@ -2,7 +2,7 @@
 
 Repository: `inferiority-gad/anigram`
 Branch: `feature/anigram-settings-ghostmode`
-Last implementation commit before this progress update: `992c881a24441dfed027e43e144251259033e942`
+Latest implementation commit: `cadab33d576d003b59d940b9b40e6f0921ea83dd`
 
 ## Current task — profile screen (dark and light themes)
 
@@ -11,7 +11,7 @@ Status: **not started; workflow automation committed**.
 - Added automatic Android build trigger on every push to `feature/anigram-settings-ghostmode`; retained `workflow_dispatch` for manual builds.
 - Workflow commit: `992c881a24441dfed027e43e144251259033e942`.
 - The build artifact remains named `anigram-apk`; CI success must be confirmed from the run for the exact pushed SHA before sharing an APK.
-- Next implementation scope is only `ProfileActivity`: reproduce the approved profile mockup in dark and light themes; use actual Telegram account data; remove follower/post counters and Premium label; show four bottom tabs including Profile; use sakura as the default background and allow selecting a custom background.
+- Next implementation scope is the approved `ProfileActivity` layout in dark and light themes: use actual Telegram account data; remove follower/post counters and Premium label; preserve native media tabs; keep the Sakura background as the fixed default. Custom profile-background selection has been removed after failing on-device testing.
 - Do not change chat-list or settings screens in this stage. Device screenshot comparison is still required after installing the APK.
 
 ## Stage 1 — badge pipeline
@@ -39,16 +39,16 @@ Status: **implementation pushed in earlier commits; device verification pending*
 - Main category rows now use colored rounded icon tiles, rounded theme-aware card surfaces, margins, and title/subtitle layout.
 - Added search to the main Anigram settings screen and explanatory text rows beneath existing settings toggles.
 - Collapsed stories title overlay now substitutes `Anigram` for the app-name resource on the main dialogs screen.
-- `ProfileActivity` retains its normal image-updater result callback after the custom-background picker was removed.
+- `ProfileActivity` retains its normal image-updater result callback.
 - Removed the app-icon picker entry and dialog implementation.
-- Removed custom profile-background menu, image view, picker result handler, file loader, and reset action from `ProfileActivity`.
+- Custom profile-background selection was removed from `ProfileActivity`; the theme-appropriate Sakura asset is applied directly.
 - Removed unverified Ghost Mode switches from the visible UI rather than presenting local preference writes as working privacy controls.
 - Tonkeeper now appears in a blue rounded-square tile; the raw wallet address is no longer printed in the support explanation. The existing payment deep link still targets the configured wallet.
 - Runtime behavior in light/dark/AMOLED themes and on-device layout are not yet verified.
 
 Audit findings on current branch:
 - `AnigramSettingsActivity.java` still has the old icon picker row and `showIconPicker()`; remove both.
-- `ProfileActivity.java` still contains the custom profile-background picker, menu items, views, image loading and result handler; remove all related logic and stale saved setting safely.
+- `ProfileActivity.java` custom profile-background picker and result handling have been removed in commit `cadab33d576d003b59d940b9b40e6f0921ea83dd`.
 - `AnigramSettingsActivity.createView()` sets a transparent action bar, matching the black header seen in the supplied light-theme screenshots; use theme-derived action-bar/status-bar colors on all Anigram screens.
 - Main settings currently use generic Telegram `TextCell` rows and do not yet have the requested icon tiles, search, grouped rounded cards, or concise section descriptions.
 - Ghost settings include several local preference switches whose end-to-end behavior has not yet been verified. Do not present an option as functional until its actual request/storage path is traced and tested; remove unsupported switches from the visible UI.
@@ -57,7 +57,7 @@ Audit findings on current branch:
 
 Stage 2 acceptance:
 - All Anigram settings screens use theme-aware headers and backgrounds in light, dark, and AMOLED themes.
-- No custom profile background or app-icon picker remains in UI or runtime logic.
+- No custom profile background or app-icon picker remains in UI or runtime logic; Sakura remains the fixed profile background.
 - Consistent Anigram role badge drawable is used in profile and chat list.
 - Main settings have a clear Anigram hero/header, search, grouped card rows and colored icon tiles.
 - No dead switches or placeholder controls.
@@ -97,13 +97,13 @@ Before implementation:
 ## Follow-up fixes — 2026-12-26
 
 - Removed a duplicate `Открыть историю` navigation row from the Spy Mode settings list. The history viewer is now listed once.
-- This is a small UI correction only; it does not complete the profile redesign, sakura/custom background, remaining chat/settings polish, or on-device verification.
+- This is a small UI correction only; it does not complete the profile redesign, fixed Sakura background, remaining chat/settings polish, or on-device verification.
 - Current next priority remains the approved profile screen while preserving Telegram's native media tabs and account data.
 
 ## Profile work started — 2026-12-26
 
 - Added a purple Anigram accent ring over the owner's own profile avatar, without replacing Telegram's native avatar view, click handling, account data, or media tabs.
-- This is the first small visual element from the approved profile direction, not a completed profile redesign. Sakura/custom background, profile cards/actions, layout comparison, and device testing remain outstanding.
+- This is the first small visual element from the approved profile direction, not a completed profile redesign. fixed Sakura background, profile cards/actions, layout comparison, and device testing remain outstanding.
 
 ## Final task audit — 2026-12-26
 
@@ -112,7 +112,7 @@ Requested stages and verified state at audit:
 - Main dialogs title: DialogsActivity explicitly sets Anigram for the primary dialogs page and title overlay. Other selector/search/folder screens intentionally retain contextual titles; verify only the main chats header on device.
 - Ghost Mode: current settings source explicitly says its switches are hidden because server/network handlers are not confirmed. Do not re-enable local-only switches as working privacy controls. Read, typing, online, and story stealth remain unverified/not exposed.
 - Spy Mode: current UI exposes local deleted/edit history preferences, but the full message lifecycle interception, retention, and in-chat history viewer have not been verified. Treat as unverified until traced and tested.
-- UI: settings/support screens have partial Anigram styling; profile redesign and matching chat-list/theme work are incomplete. Native profile media tabs must remain intact. Sakura background/custom selection is not currently verified.
+- UI: settings/support screens have partial Anigram styling; profile redesign and matching chat-list/theme work are incomplete. Native profile media tabs must remain intact. Sakura background is present in code; visual appearance still requires device verification.
 - TON: support screen contains a payment deep link and Owner Panel contains a TON transaction review flow. No independent server-side chain confirmation or automatic supporter grant has been verified from this source audit. Do not label payment verification complete.
 - exteraGram plugins: engine is not implemented. Stage 3 remains not started; no plugin install/execute controls should be exposed. Preserve source licenses and isolate third-party code before any future enablement.
 - Mockup: visual reference is available in the conversation, but design/mockup.png has not yet been committed.
@@ -187,3 +187,12 @@ Requested stages and verified state at audit:
 - The previous direct `getParentActivity().startActivityForResult(...)` call could bypass that fragment-result path.
 - This is a code-path correction only. Gallery selection, image persistence, reset behavior, and visual appearance still require Android device verification.
 - Fix commit: `6d6f769b86ac95db469494dae3a99e67222eec79`.
+
+
+## Profile background rollback — 2026-12-26
+
+- Removed the non-working custom profile-background picker, overflow-menu entries, save/reset methods, and result-handler branch from `ProfileActivity.java`.
+- The profile now applies the built-in Sakura asset directly, selecting the dark/light variant from the active theme.
+- Preserved Telegram's normal profile image-updater callback and native media tabs.
+- Commit: `cadab33d576d003b59d940b9b40e6f0921ea83dd`.
+- Next: confirm the Android build for this exact commit, then continue profile layout/settings cleanup. Device verification remains separate from CI.
