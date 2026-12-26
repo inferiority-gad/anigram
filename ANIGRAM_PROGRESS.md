@@ -237,3 +237,10 @@ Requested stages and verified state at audit:
 - Tightened edit-history capture: an in-memory message is now used as the previous version only when its dialog ID matches the edited message's dialog ID.
 - If the in-memory ID lookup returns a message from a different dialog (message IDs can repeat across chats), capture falls back to the edited message's own dialog database row.
 - This prevents a same-ID message from another chat being saved as the previous version. Runtime behavior still requires APK/device testing.
+
+
+## 2026-12-26 — Spy Mode deletion safety
+
+- Hardened the database deletion path: Spy Mode now records only successfully deserialized incoming messages in this path, and skips outgoing messages. This aligns it with the main deletion-capture path and avoids retaining the user's own sent messages as intercepted deletions.
+- Added a null guard around message deserialization before reading message fields.
+- Runtime verification remains pending on a built APK.
