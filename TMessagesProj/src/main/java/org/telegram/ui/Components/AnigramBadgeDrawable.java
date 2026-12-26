@@ -14,7 +14,7 @@ import android.os.SystemClock;
 /** Анимированный значок Anigram: щит с буквой A, блеск и искры. */
 public class AnigramBadgeDrawable extends Drawable {
 
-    public static final int DEVELOPER = 0, OFFICIAL = 1, TESTER = 2, SUPPORTER = 3, VERIFIED = 4, FOUNDER = 5, EARLY_SUPPORTER = 6;
+    public static final int DEVELOPER = 0, OFFICIAL = 1, TESTER = 2, SUPPORTER = 3, VERIFIED = 4, FOUNDER = 5, EARLY_SUPPORTER = 6, LOCAL_PREMIUM = 7;
 
     private static final int[][] COLORS = {
             {0xFFC084FC, 0xFF6D28D9},
@@ -23,7 +23,8 @@ public class AnigramBadgeDrawable extends Drawable {
             {0xFFF9A8D4, 0xFFBE185D},
             {0xFF86EFAC, 0xFF15803D},
             {0xFFFDE68A, 0xFFB45309},
-            {0xFF67E8F9, 0xFF0E7490}
+            {0xFF67E8F9, 0xFF0E7490},
+            {0xFFFDE68A, 0xFFB45309}
     };
 
     private final int size;
