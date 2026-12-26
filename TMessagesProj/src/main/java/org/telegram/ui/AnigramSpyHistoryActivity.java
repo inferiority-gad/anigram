@@ -106,10 +106,14 @@ public class AnigramSpyHistoryActivity extends BaseFragment {
                 copy.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
                 copy.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
                 copy.setPadding(0, AndroidUtilities.dp(10), 0, 0);
-                copy.setOnClickListener(v -> {
-                    AndroidUtilities.addToClipboard(item.text == null ? "" : item.text);
-                    Toast.makeText(getParentActivity(), "Текст скопирован", Toast.LENGTH_SHORT).show();
-                });
+                if (item.text == null || item.text.isEmpty()) {
+                    copy.setVisibility(View.GONE);
+                } else {
+                    copy.setOnClickListener(v -> {
+                        AndroidUtilities.addToClipboard(item.text);
+                        Toast.makeText(getParentActivity(), "Текст скопирован", Toast.LENGTH_SHORT).show();
+                    });
+                }
                 card.addView(copy, new LinearLayout.LayoutParams(-1, -2));
 
                 LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(-1, -2);
