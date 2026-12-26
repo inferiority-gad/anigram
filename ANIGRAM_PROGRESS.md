@@ -343,3 +343,8 @@ Requested stages and verified state at audit:
 ### Spy Mode — failed export cleanup
 - If export creation or SQLite integrity validation fails, the temporary database is closed and the incomplete cache file is deleted before the error callback is delivered.
 - This prevents a partial export from being mistaken for a completed backup or accumulating in the app cache. Device-level failure-path testing remains outstanding.
+
+### Spy Mode — exception storage error reporting
+- Loading the exclusion list now returns an explicit error instead of presenting a database read failure as an empty list.
+- Adding/removing an exclusion now reports success or failure to the settings UI; the success toast and list refresh happen only after the database operation succeeds.
+- This closes a misleading-UI path. Runtime persistence across process restart still requires device testing.
