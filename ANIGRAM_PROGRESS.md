@@ -203,3 +203,12 @@ Requested stages and verified state at audit:
 - Removed the broken custom-background picker and reset entries from the Anigram customization screen; the profile now has one fixed Sakura background and no misleading controls that claim to save an image.
 - The profile still uses Telegram's native account fields: name, username, and bio. The native bio row is populated from `userInfo.about`; when no bio is set, Telegram's normal empty-bio prompt is shown. The bio row opens Telegram's native profile editor.
 - This is a source-level verification only. A successful CI build and on-device check are still required; no claim is made that the full profile redesign is finished.
+
+
+## 2026-12-26 — Ghost Mode and customization audit
+
+- Fixed Ghost Mode typing suppression so it is checked before both regular-chat and secret-chat typing requests. The cancel-typing action is deliberately allowed through so an already active typing state can be cleared.
+- Clarified that Ghost Mode read-receipt suppression applies to ordinary chats; secret-chat read confirmations are not blocked because they are tied to secret-chat timer behavior.
+- Removed the nonfunctional Ghost Mode chat-list icon toggle from Customization. The deleted-message marker and translucency controls are now explicitly labeled as preview-only; profile ID/DC remains a real profile display setting.
+- Confirmed Spy Mode history capture is connected to message update/deletion processing and is stored locally. Coverage remains limited to events the client receives and text content; it is not a server-side archive.
+- CI has been triggered by the code commits. Each newer push may cancel an older queued build; only the latest run for the current branch head should be treated as authoritative.
