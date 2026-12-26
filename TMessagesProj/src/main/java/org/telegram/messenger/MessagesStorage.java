@@ -5078,6 +5078,15 @@ public class MessagesStorage extends BaseController {
                     }
                 } finally { cursor.dispose(); }
                 exportDatabase.executeFast("PRAGMA user_version = 1").stepThis().dispose();
+                SQLiteCursor integrityCursor = null;
+                try {
+                    integrityCursor = exportDatabase.queryFinalized("PRAGMA integrity_check");
+                    if (!integrityCursor.next() || !"ok".equalsIgnoreCase(integrityCursor.stringValue(0))) {
+                        throw new java.io.IOException("Проверка целостности экспортированной базы не пройдена");
+                    }
+                } finally {
+                    if (integrityCursor != null) integrityCursor.dispose();
+                }
                 exportDatabase.close(); exportDatabase = null;
                 AndroidUtilities.runOnUIThread(() -> { if (callback != null) callback.onComplete(destination, null); });
             } catch (Exception e) {
