@@ -21267,7 +21267,6 @@ public class MessagesController extends BaseController implements NotificationCe
                 long key = deletedMessages.keyAt(a);
                 ArrayList<Integer> arrayList = deletedMessages.valueAt(a);
                 if (AnigramConfig.isEnabled("spy_deleted_messages")) {
-                    getMessagesStorage().markAnigramMessagesAsDeleted(key, arrayList);
                     final long deletedDialogId = key;
                     final ArrayList<Integer> deletedIds = new ArrayList<>(arrayList);
                     AndroidUtilities.runOnUIThread(() -> {
@@ -21281,12 +21280,13 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                         getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_MESSAGE_TEXT);
                     });
-                } else {
-                    getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                        ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
-                        getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
-                    });
                 }
+                // The storage deletion routine also records incoming Spy Mode history before
+                // removing message rows, including dialogId == 0 updates.
+                getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                    ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, arrayList, false, true, 0, 0);
+                    getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, arrayList, dialogIds);
+                });
             }
         }
         if (deletedQuickReplyMessages != null) {
